@@ -1,5 +1,9 @@
 # Watchtower operations and historical verification
 
+## Optional Gitea 30-target policy (November 28, 2026)
+
+The operator enrolled `gitea` and `tailscale-gitea` alongside the 28-target fleet and reported a successful 30-target independent verification. `gitea-postgres` stays excluded. The repository verifier accepts exactly the original 24, expanded 28, or Gitea 30 targets; it checks Gitea Compose identity, current sidecar namespace and healthy, excluded PostgreSQL for the 30-target policy. Do not rerun the historical 24-to-28 enrollment helper against the 30-target deployment. Review [Gitea operations](../gitea/OPERATIONS.md) before changing the private allowlist, manifest or verifier. An unattended update cycle, large HTTPS push and automated restoration remain unverified.
+
 ## Live 28-container enrollment verified (October 29, 2026)
 
 **Host-confirmed successful deployment:** On `openmediavault`, the operator ran the pinned, guarded `enroll_existing_28.py --check`, then `--apply`. The helper validated the original exact 24-target Watchtower command/private manifest, Compose provenance, healthy Gluetun and all present clients, and the proposed 28-target Compose configuration before writing anything. It then changed **only** the private `/docker/watchtower-fork/compose.yml`, root-private `targets.json`, and installed `watchtower_verify.py`, and recreated **only** the `watchtower` container.

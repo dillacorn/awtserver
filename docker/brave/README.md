@@ -4,7 +4,7 @@ Open the service in a browser using its Tailscale address:
 https://<service>.<your-tailnet>.ts.net
 
 Example:
-https://brave.time-puffin.ts.net
+https://brave.example-tailnet.ts.net
 
 ## Export certs
 Only needed for local reverse proxy setups.
@@ -14,4 +14,4 @@ docker exec -it tailscale-<service> tailscale cert <service>.<your-tailnet>.ts.n
 ```
 
 Example:
-docker exec -it tailscale-brave tailscale cert brave.time-puffin.ts.net
+docker exec -it tailscale-brave tailscale cert brave.example-tailnet.ts.net

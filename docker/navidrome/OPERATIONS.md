@@ -36,7 +36,7 @@ https://navidrome.<your-tailnet>.ts.net
 Example:
 
 ```text
-https://navidrome.time-puffin.ts.net
+https://navidrome.example-tailnet.ts.net
 ```
 
 On first access, Navidrome prompts for the initial administrator account.
@@ -52,7 +52,7 @@ docker exec -it tailscale-navidrome tailscale cert navidrome.<your-tailnet>.ts.n
 Example:
 
 ```bash
-docker exec -it tailscale-navidrome tailscale cert navidrome.time-puffin.ts.net
+docker exec -it tailscale-navidrome tailscale cert navidrome.example-tailnet.ts.net
 ```
 
 The shared renewal script is also configured for Navidrome:

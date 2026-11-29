@@ -41,7 +41,7 @@ RESTART_NGINX=1
 
 # Optional sidecar services to renew.
 # Add more names here as needed.
-EXTRA_SERVICES=("jellyfin" "navidrome" "flame" "seerr" "audiobookshelf" "brave" "ntfy" "immich" "vaultwarden" "mullvad" "transmission" "amutorrent" "prowlarr" "dockge" "obico")
+EXTRA_SERVICES=("jellyfin" "navidrome" "flame" "seerr" "audiobookshelf" "brave" "ntfy" "immich" "vaultwarden" "mullvad" "transmission" "amutorrent" "prowlarr" "dockge" "obico" "gitea")
 
 # Optional per-service container overrides.
 # Default if omitted: tailscale-<service>
@@ -61,6 +61,7 @@ declare -A SERVICE_CONTAINER=(
   [prowlarr]="tailscale-prowlarr"
   [dockge]="tailscale-dockge"
   [obico]="tailscale-obico"
+  [gitea]="tailscale-gitea"
 )
 
 # Optional per-service cert directory overrides.
@@ -81,6 +82,7 @@ declare -A SERVICE_CERT_DIR=(
   [prowlarr]="/docker/privacy/ts/prowlarr/state/certs"
   [dockge]="/docker/dockge/ts/state/certs"
   [obico]="/docker/obico/ts/state/certs"
+  [gitea]="/docker/gitea/ts/state/certs"
 )
 
 ###############################################################################
@@ -148,8 +150,6 @@ show_cert_expiry() {
 renew_host_cert() {
   require_cmd tailscale
 
-  mkdir -p "${HOST_CERT_DIR}"
-
   local fqdn cert_file key_file
   fqdn="$(tailscale status --self --json | json_dnsname_from_stdin)"
   [ -n "${fqdn}" ] || die "Could not detect host MagicDNS name"
@@ -173,6 +173,7 @@ renew_host_cert() {
     return 0
   fi
 
+  mkdir -p "${HOST_CERT_DIR}"
   log "Renewing host cert for ${fqdn}"
   tailscale cert --cert-file "${cert_file}" --key-file "${key_file}" "${fqdn}" >/dev/null
 
@@ -216,7 +217,11 @@ renew_service_cert() {
     return 0
   fi
 
-  mkdir -p "${cert_dir}"
+  if [[ "${service}" == "gitea" ]] &&
+     ! docker inspect "${container}" --format '{{range .Mounts}}{{printf "%s|%s\n" .Source .Destination}}{{end}}' |
+       grep -Fx '/docker/gitea/ts/state|/var/lib/tailscale' >/dev/null; then
+    die "Gitea: unexpected Tailscale state mount"
+  fi
 
   fqdn="$(docker exec "${container}" tailscale status --self --json | json_dnsname_from_stdin || true)"
   if [ -z "${fqdn}" ]; then
@@ -244,6 +249,7 @@ renew_service_cert() {
     return 0
   fi
 
+  mkdir -p "${cert_dir}"
   log "Renewing service cert for ${fqdn} via ${container}"
   docker exec "${container}" mkdir -p /var/lib/tailscale/certs
   docker exec "${container}" tailscale cert \

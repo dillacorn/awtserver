@@ -1,5 +1,5 @@
 ## printer_data/config directory
-This directory requires modication.
+This directory requires modification. The checked-in Moonraker configuration uses example-tailnet hostnames and the documentation-only LAN address 192.0.2.2. Replace them with your verified host addresses before deployment; never overwrite a live printer configuration.
 
 ## How to access
 Your tailscale magicDNS address

@@ -41,6 +41,7 @@ The full operational guides remain available even when a service README is short
 | **aMuTorrent / Prowlarr / TRAWL trial** | [Manual application setup and Cloudflare proxy tests](docker/privacy/AMUTORRENT-SETUP.md); [OMV trial observations, Gluetun/Tailscale/Pi-hole overlays, VPN evidence, security and rollback](docker/privacy/AMUTORRENT-OPERATIONS.md). As of 2026-10-29, TRAWL was migrated successfully into Compose project `privacy` and the standalone backup was verified and removed; keep its live `compose.trawl.yml` overlay in the host Compose file list. Preserve secrets, active overlay order and tested host state. |
 | **Pi-hole, DNS and pihm** | [Local instructions](docker/pihole/AGENTS.md), [full operational notes](docker/pihole/OPERATIONS.md), [setup](docker/pihole/SETUP.md), [networking](docker/pihole/NETWORKING.md), [DNS recovery](docker/pihole/DNS-RECOVERY.md) |
 | **Seerr / Jellyseerr** | [Migration guards, historical paths and rollback](docker/seerr/OPERATIONS.md) |
+| **Gitea** | [Deployment, network, backup and recovery boundaries](docker/gitea/OPERATIONS.md); preserve private credentials, PostgreSQL data, Git history and Actions isolation. Verify actual service identities and host paths before any host change. |
 | **Watchtower** | [Updater scope, verifier, tests and recovery limitations](docker/watchtower/OPERATIONS.md) |
 | **Docker Engine APT recovery** | [APT hook, install and failure-mode details](docker/engine-upgrade-recovery/OPERATIONS.md) |
 | **Tailscale certificates** | [Renewal and certificate-mount procedures](docker/tailscale-certs/OPERATIONS.md) |
@@ -61,6 +62,8 @@ Operate autonomously within the user's approved scope; do not add needless appro
 - A user can expressly approve releasing without manual runtime testing. Run reasonable available static/CI checks and report what was actually validated; do not misrepresent missing runtime testing or ignore significant failing checks.
 - Preparing release notes, identifying a proposed version, writing code, and opening a feature PR are not themselves publication. Creating or triggering release-publishing workflows, one-use GitHub Actions release bridges, Git tags, Releases, uploads, or other publication requires an active approval for that specific release.
 - Preserve any stricter project-specific permissions for deployments, package publication, destructive changes, and external infrastructure. A GitHub Release authorization does not inherently approve deployment, package publication, or replacing production data.
+
+Development and validation run locally or on private Gitea. Do not create GitHub Actions workflows, automated issue bots, or GitHub-hosted release bridges. Historical workflow definitions remain available in Git history; retain validation requirements and private runner safety constraints. GitHub publication is a separate explicitly approved operation.
 
 ## Validation and release readiness
 

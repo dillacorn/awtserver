@@ -32,10 +32,13 @@ EXPECTED = frozenset({
     "transmission",
 })
 
-# All-or-nothing original 24 and current 28 target policies.
+# All-or-nothing original 24, expanded 28 and optional Gitea 30 policies.
 # Only deployed applications are eligible; no second Transmission by default.
 ADDITIONAL = frozenset({"amutorrent", "prowlarr", "trawl", "tailscale-amutorrent"})
 EXPANDED = EXPECTED | ADDITIONAL
+GITEA_TARGETS = frozenset({"gitea", "tailscale-gitea"})
+WITH_GITEA = EXPANDED | GITEA_TARGETS
+APPROVED = (EXPECTED, EXPANDED, WITH_GITEA)
 GLUETUN_CLIENTS = frozenset({
     "transmission", "mullvad-browser", "amutorrent", "prowlarr",
     "trawl",
@@ -80,12 +83,12 @@ def read_targets(root=ROOT):
     need(path.stat().st_mode & 0o077 == 0, "Target manifest permissions too open")
     manifest = json.loads(path.read_text())
     names = manifest.get("container_names")
-    need(isinstance(names, list) and len(names) in (24, 28) and
+    need(isinstance(names, list) and len(names) in (24, 28, 30) and
          all(isinstance(n, str) and
              re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", n) for n in names) and
-         set(names) in (EXPECTED, EXPANDED) and
+         len(names) == len(set(names)) and set(names) in APPROVED and
          manifest.get("schedule") == SCHEDULE,
-         "Watchtower manifest does not match approved 24/28-target policy")
+         "Watchtower manifest does not match approved 24/28/30-target policy")
     return names
 
 
@@ -214,9 +217,30 @@ def check_dependencies(fleet, names):
                      f"{name}: Compose dependency hides network parent")
 
 
+def check_gitea(fleet):
+    """Validate the enrolled app and its deliberately excluded database."""
+    app = fleet["gitea"]
+    sidecar = fleet["tailscale-gitea"]
+    db = fleet.get("gitea-postgres")
+    need(db is not None and state(db) == "running" and
+         (db["State"].get("Health") or {}).get("Status") == "healthy",
+         "Gitea PostgreSQL not healthy")
+    for item, service in ((app, "gitea"), (sidecar, "tailscale"),
+                          (db, "postgres")):
+        meta = labels(item)
+        need(meta.get("com.docker.compose.project") == "gitea" and
+             meta.get("com.docker.compose.service") == service,
+             f"Gitea {service}: unexpected Compose identity")
+    check_compose(db, "gitea-postgres")
+    need(labels(db).get("com.centurylinklabs.watchtower.enable", "").lower() == "false",
+         "Gitea PostgreSQL must remain opted out of Watchtower")
+    need(app["HostConfig"].get("NetworkMode") == "container:" + sidecar["Id"],
+         "Gitea: not attached to current Tailscale namespace")
+
+
 def verify_runtime(fleet, names):
-    need(len(names) == len(set(names)) and set(names) in (EXPECTED, EXPANDED),
-         "Expected approved 24/28 Watchtower services are not enrolled")
+    need(len(names) == len(set(names)) and set(names) in APPROVED,
+         "Expected approved 24/28/30 Watchtower services are not enrolled")
     updater = fleet.get("watchtower")
     need(updater and state(updater) == "running", "Watchtower daemon not running")
     cmd = updater.get("Config", {}).get("Cmd") or []
@@ -245,6 +269,8 @@ def verify_runtime(fleet, names):
          "Retired updater unexpectedly running")
     check_vpn(fleet)
     check_dependencies(fleet, names)
+    if set(names) == WITH_GITEA:
+        check_gitea(fleet)
     return names
 
 

@@ -54,3 +54,7 @@ OMV's send-email setting routes command output to its configured mail recipient;
 ## aMuTorrent sidecar (trial)
 
 The optional privacy stack uses `tailscale-amutorrent` with persistent state and exported certificates in `/docker/privacy/ts/amutorrent/state/certs`. `renew.sh` includes this service. Before scheduling renewal, inspect the actual sidecar and run the script with `--dry-run`; verify that the expected MagicDNS identity, cert files, expiry and nginx certificate mount match the live host. This does **not** renew the separate Tailscale Serve HTTPS certificate.
+
+## Optional Gitea LAN certificate
+
+The Gitea entry uses `tailscale-gitea` and `/docker/gitea/ts/state/certs` on the recorded OMV layout. The script checks the sidecar state mount before renewal. It skips an absent or stopped sidecar; when Gitea uses only Tailscale Serve, exported certificates are optional. Before enabling this entry on a different host, verify the actual paths and Nginx mounts. `--dry-run` does not create the certificate directories. The existing Nginx restart behavior still applies when renewal occurs. See [Gitea operations](../gitea/OPERATIONS.md) for the LAN path and validation boundaries.

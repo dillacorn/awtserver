@@ -35,24 +35,24 @@ class AccessTests(unittest.TestCase):
   pihole:
     environment:
       FTLCONF_dns_hosts: |-
-        192.168.68.10 transmission.time-puffin.ts.net
-        192.168.68.10 amutorrent.time-puffin.ts.net
-        192.168.68.10 dockge.time-puffin.ts.net
+        192.0.2.10 transmission.example-tailnet.ts.net
+        192.0.2.10 amutorrent.example-tailnet.ts.net
+        192.0.2.10 dockge.example-tailnet.ts.net
 """
             path.write_text(raw)
             current = {"pihole": {"environment": {
                 "FTLCONF_dns_hosts": (
-                    "192.168.68.10 transmission.time-puffin.ts.net\n"
-                    "192.168.68.10 amutorrent.time-puffin.ts.net\n"
-                    "192.168.68.10 dockge.time-puffin.ts.net")}}}
-            src, edited, fqdn, ip = p.locate_dns([path], "time-puffin.ts.net", current)
+                    "192.0.2.10 transmission.example-tailnet.ts.net\n"
+                    "192.0.2.10 amutorrent.example-tailnet.ts.net\n"
+                    "192.0.2.10 dockge.example-tailnet.ts.net")}}}
+            src, edited, fqdn, ip = p.locate_dns([path], "example-tailnet.ts.net", current)
             self.assertEqual(src, path)
-            self.assertEqual(fqdn, "prowlarr.time-puffin.ts.net")
-            self.assertEqual(ip, "192.168.68.10")
+            self.assertEqual(fqdn, "prowlarr.example-tailnet.ts.net")
+            self.assertEqual(ip, "192.0.2.10")
             self.assertIn(
-                "192.168.68.10 amutorrent.time-puffin.ts.net\n"
-                "        192.168.68.10 prowlarr.time-puffin.ts.net\n"
-                "        192.168.68.10 dockge.time-puffin.ts.net",
+                "192.0.2.10 amutorrent.example-tailnet.ts.net\n"
+                "        192.0.2.10 prowlarr.example-tailnet.ts.net\n"
+                "        192.0.2.10 dockge.example-tailnet.ts.net",
                 edited,
             )
             self.assertEqual(path.read_text(), raw)
@@ -60,12 +60,12 @@ class AccessTests(unittest.TestCase):
     def test_duplicate_existing_dns_record_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "compose.yml"
-            path.write_text("    192.168.68.10 amutorrent.time-puffin.ts.net\n")
+            path.write_text("    192.0.2.10 amutorrent.example-tailnet.ts.net\n")
             current = {"pihole": {"environment": {"FTLCONF_dns_hosts":
-                "192.168.68.10 amutorrent.time-puffin.ts.net\n"
-                "192.168.68.10 amutorrent.time-puffin.ts.net"}}}
+                "192.0.2.10 amutorrent.example-tailnet.ts.net\n"
+                "192.0.2.10 amutorrent.example-tailnet.ts.net"}}}
             with self.assertRaisesRegex(p.Stop, "exactly one"):
-                p.locate_dns([path], "time-puffin.ts.net", current)
+                p.locate_dns([path], "example-tailnet.ts.net", current)
 
     def test_dnsproxy_quad9_is_matched_by_namespace_and_compose_service(self):
         # Observed host: Docker container name differs from Compose service.

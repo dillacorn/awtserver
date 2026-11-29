@@ -30,9 +30,12 @@ Quick guides: [per-app Tailscale](docs/quick/remote-apps.md) · [Android Auto Ru
 
 - [Docker services](docker/README.md) — container configurations and service guides
 - [Pi-hole](docker/pihole/README.md) — DNS, blocking profiles and `pihm`
+- [Gitea](docker/gitea/README.md) — private Git hosting and recovery
 - [Watchtower](docker/watchtower/README.md) — selected container updates and verification
 - [Seerr](docker/seerr/README.md) — media requests
 - [Server inventory and recovery](migration/debian/README.md) — host rebuild safeguards and service checklist
+
+- [Private Gitea CI](docs/gitea-ci.md) — optional maintainer runner and validation coverage
 
 ## Principles
 

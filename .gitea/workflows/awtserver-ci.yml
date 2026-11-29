@@ -1,0 +1,164 @@
+name: Awtserver private CI
+
+# Only trusted private branch pushes; no external PR workloads.
+on:
+  push:
+    branches: ['**']
+    paths:
+      - 'awtserver/**'
+      - 'docker/**'
+      - 'migration/**'
+      - 'tests/**'
+      - 'docs/**'
+      - 'install.sh'
+      - '.gitea/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ci-light
+    timeout-minutes: 15
+    steps:
+      - name: Verify isolation and install disposable job dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
+          test ! -e /etc/gitea-runner
+          test "$(id -u)" -eq 0
+          test "$(id -u nobody)" -ne 0
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends git util-linux docker-compose systemd python3
+          test -x /usr/bin/python3
+      - name: Checkout private repository
+        shell: bash
+        env:
+          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$JOB_TOKEN"
+          # Trusted Gitea event context only; no external PR input.
+          [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "/$REPOSITORY/" != *"/../"* && "/$REPOSITORY/" != *"/./"* ]]
+          askpass="$(mktemp)"
+          trap 'rm -f -- "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'printf "%s\\n" "$JOB_TOKEN"' > "$askpass"
+          chmod 700 "$askpass"
+          git init -q .
+          git remote add origin "$SERVER_URL/$REPOSITORY.git"
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.followRedirects=false fetch --depth=1 "https://x-access-token@${SERVER_URL#https://}/$REPOSITORY.git" "$EXPECTED_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Validate offline
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash .gitea/ci/offline.sh
+  debian13-package-resolution:
+    runs-on: ci-light
+    container:
+      image: debian:trixie
+    timeout-minutes: 15
+    steps:
+      - name: Verify isolation and install disposable job dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
+          test ! -e /etc/gitea-runner
+          test "$(id -u)" -eq 0
+          test "$(id -u nobody)" -ne 0
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends ca-certificates git python3 util-linux
+      - name: Checkout private repository
+        shell: bash
+        env:
+          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$JOB_TOKEN"
+          # Trusted Gitea event context only; no external PR input.
+          [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "/$REPOSITORY/" != *"/../"* && "/$REPOSITORY/" != *"/./"* ]]
+          askpass="$(mktemp)"
+          trap 'rm -f -- "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'printf "%s\\n" "$JOB_TOKEN"' > "$askpass"
+          chmod 700 "$askpass"
+          git init -q .
+          git remote add origin "$SERVER_URL/$REPOSITORY.git"
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.followRedirects=false fetch --depth=1 "https://x-access-token@${SERVER_URL#https://}/$REPOSITORY.git" "$EXPECTED_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Validate debian13-package-resolution
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash .gitea/ci/debian13-packages.sh
+  debian12-omv-guard:
+    runs-on: ci-light
+    container:
+      image: debian:bookworm
+    timeout-minutes: 15
+    steps:
+      - name: Verify isolation and install disposable job dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
+          test ! -e /etc/gitea-runner
+          test "$(id -u)" -eq 0
+          test "$(id -u nobody)" -ne 0
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends ca-certificates git python3 util-linux
+      - name: Checkout private repository
+        shell: bash
+        env:
+          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$JOB_TOKEN"
+          # Trusted Gitea event context only; no external PR input.
+          [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
+          [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "/$REPOSITORY/" != *"/../"* && "/$REPOSITORY/" != *"/./"* ]]
+          askpass="$(mktemp)"
+          trap 'rm -f -- "$askpass"' EXIT
+          printf '%s\n' '#!/bin/sh' 'printf "%s\\n" "$JOB_TOKEN"' > "$askpass"
+          chmod 700 "$askpass"
+          git init -q .
+          git remote add origin "$SERVER_URL/$REPOSITORY.git"
+          GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c http.followRedirects=false fetch --depth=1 "https://x-access-token@${SERVER_URL#https://}/$REPOSITORY.git" "$EXPECTED_SHA"
+          git checkout --detach FETCH_HEAD
+      - name: Validate debian12-omv-guard
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: bash .gitea/ci/debian12-omv.sh

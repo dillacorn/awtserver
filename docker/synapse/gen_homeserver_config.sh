@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # gen_homeserver_config.sh — generate a minimal Synapse homeserver.yaml for a given hostname
 # Usage:
-#   ./gen_homeserver_config.sh omv.time-puffin.ts.net
+#   ./gen_homeserver_config.sh omv.example-tailnet.ts.net
 #   ./gen_homeserver_config.sh example.ts.net --output /docker/synapse/synapse/data/homeserver.yaml --db-user synapse --db-pass 'supersecret' --db-host postgres --db-port 5432 --db-name synapse --turn-secret 'hex64' --enable-registration false --allow-guests false --with-turn-tls
 #
 # Prereqs: bash, openssl

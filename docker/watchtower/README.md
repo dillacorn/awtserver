@@ -5,7 +5,7 @@ Automatic Docker image updates using [Nicholas Fedor's maintained Watchtower for
 ## Configuration
 
 - **Image:** `nickfedor/watchtower:1.23.1` in the documented deployment.
-- **Scope:** Explicitly selected containers, including related VPN/network-namespace services.
+- **Scope:** Exact approved 24/28/30-container policies, including related VPN/network-namespace services. Gitea PostgreSQL is excluded.
 - **Schedule:** 02:45 America/New_York; independent read-only verification at 05:00.
 - **Observed:** The October 21, 2026 overnight run updated applications successfully, per the server operator.
 

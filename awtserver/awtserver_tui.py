@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import curses
+import contextlib
+import io
 import json
 import os
 import re
@@ -26,6 +28,7 @@ ROOT_ITEMS = (
     ("SnapRAID", "menu:snapraid"),
     ("Maintenance", "menu:maintenance"),
     ("Packages", "menu:packages"),
+    ("Awtserver Agent", "menu:agent"),
     ("Guides", "menu:guides"),
     ("Quit", "quit"),
 )
@@ -47,7 +50,12 @@ SUBMENU = {
                     ("Capacity emails", "doc:alerts"),
                     ("UPS and SMART", "doc:smart-ups")),
     "packages": (("Package profiles", "profiles"), ("Install plan", "plan")),
+    "agent": (("Status", "agent:status"),
+              ("Install", "agent:install"), ("Enable", "agent:enable"),
+              ("Disable", "agent:disable"), ("Uninstall", "agent:uninstall"),
+              ("Back", "back")),
     "schedules": (("Saved jobs", "jobs"), ("Cron changes", "cron")),
+
 }
 ITEMS = ROOT_ITEMS  # backwards-compatible menu metadata for existing callers
 
@@ -76,37 +84,97 @@ def next_selection(index: int, key: int, count: int) -> int:
     return index
 
 
+AGENT_MUTATIONS = frozenset({"install", "enable", "disable", "uninstall"})
+
+
+def agent_backend():
+    try:
+        import awtserver_agent_manage as agent
+    except ModuleNotFoundError as error:
+        if error.name != "awtserver_agent_manage":
+            raise
+        return None
+    return agent
+
+
+def apply_agent_action(action):
+    if action not in AGENT_MUTATIONS:
+        raise ValueError("Unknown Agent action")
+    if os.environ.get("AWTSERVER_TUI_TEST_MODE") == "1":
+        return "Agent mutation disabled during safe TUI testing."
+    if os.geteuid() != 0:
+        return "Requires root. Run sudo awtserver."
+    backend = agent_backend()
+    if backend is None:
+        return "Agent payload absent; update awtserver."
+    try:
+        return backend.execute(action)
+    except ValueError as error:
+        return "Agent: " + str(error)
+    except backend.REFUSALS:
+        return "Agent operation failed. Check Status before retrying."
+
+
+def readable(value, indent=0):
+    """Render diagnostic data as readable rows, never raw JSON in the TUI."""
+    pad = " " * indent
+    if isinstance(value, dict):
+        lines = []
+        for key, item in value.items():
+            label = key.replace("_", " ").capitalize()
+            if isinstance(item, (dict,list)):
+                lines.append(pad+label+":")
+                lines.append(readable(item, indent+2))
+            else:
+                lines.append(pad+label+": "+readable(item))
+        return "\n".join(lines) or pad+"None"
+    if isinstance(value, list):
+        return "\n".join(pad+"- "+readable(item).replace("\n","\n"+pad+"  ")
+                         for item in value) or pad+"None"
+    if value is None:
+        return "Unknown"
+    if isinstance(value,bool):
+        return "Yes" if value else "No"
+    return str(value)
+
+
 def get_details(action: str) -> str:
-    """Model for read-only views; no commands that change the host."""
+    """Read-only views."""
+    if action.startswith("agent:"):
+        agent = agent_backend()
+        if agent is None:
+            return "Agent payload absent; update awtserver."
+        operation = action.split(":", 1)[1]
+        if operation == "status":
+            return agent.status_text(agent.status())
+        return agent.action_text(operation)
     if action == "stats":
-        return json.dumps(awtserver_monitor.system_stats(), indent=2)
+        return readable(awtserver_monitor.system_stats())
     if action == "doctor":
-        return json.dumps(awtserver.doctor_snapshot(), indent=2)
+        return readable(awtserver.doctor_snapshot())
     if action == "profiles":
-        return json.dumps(awtserver.PROFILES, indent=2)
+        return readable(awtserver.PROFILES)
     if action == "plan":
-        return json.dumps(awtserver.profile_plan(list(awtserver.DEFAULT_PROFILES)),
-                          indent=2)
+        return readable(awtserver.profile_plan(list(awtserver.DEFAULT_PROFILES)))
     if action == "jobs":
-        return json.dumps({"desired_jobs": awtserver.load_jobs(),
-                           "note": "Enabled is desired state, not activation"},
-                          indent=2)
+        return readable({"desired_jobs": awtserver.load_jobs(),
+                           "note": "Enabled is desired state, not activation"})
     if action == "cron":
         return awtserver_cron.preview_cron(awtserver.load_jobs())
     if action == "storage:usage":
         return awtserver_storage.report_to_text(awtserver_storage.usage_report(80))
     if action == "storage:disks":
-        return json.dumps(awtserver_storage.block_devices(), indent=2)
+        return readable(awtserver_storage.block_devices())
     if action == "storage:pools":
-        return json.dumps(awtserver_storage.pool_report(), indent=2)
+        return readable(awtserver_storage.pool_report())
     if action == "storage:tools":
-        return json.dumps(awtserver_storage.tool_catalog(), indent=2)
+        return readable(awtserver_storage.tool_catalog())
     if action == "schedule:review":
         _, jobs = awtserver_schedule_review.load_inventory()
-        return json.dumps(awtserver_schedule_review.review(jobs), indent=2)
+        return readable(awtserver_schedule_review.review(jobs))
     if action == "snapraid:status":
-        return json.dumps({"schedule": awtserver_snapraid.schedule_from_file(),
-                           "warnings": awtserver_snapraid.prerequisites()}, indent=2)
+        return readable({"schedule": awtserver_snapraid.schedule_from_file(),
+                           "warnings": awtserver_snapraid.prerequisites()})
     if action == "snapraid:plan":
         return awtserver_snapraid.render_cron(awtserver_snapraid.schedule_from_file())
     if action.startswith("doc:"):
@@ -191,6 +259,8 @@ def run_ui(screen) -> None:
     detail = ""
     markdown_detail = False
     scroll = 0
+    agent_action = None
+    confirm_agent = False
 
     while True:
         screen.erase()
@@ -205,7 +275,7 @@ def run_ui(screen) -> None:
 
         safe_line(screen, 0, 2, "awtserver | Debian Stable", width - 4,
                   curses.A_BOLD)
-        safe_line(screen, 1, 2, "CLI-first | read-only navigation", width - 4)
+        safe_line(screen, 1, 2, "Server management", width - 4)
 
         if detail_title:
             lines = detail_lines(detail, width, markdown=markdown_detail)
@@ -214,7 +284,8 @@ def run_ui(screen) -> None:
             scroll = max(0, min(scroll, max(0, len(lines) - count)))
             for line_index, line in enumerate(lines[scroll:scroll + count]):
                 safe_line(screen, 5 + line_index, 2, line, width - 4)
-            help_line = "Up/Down scroll | Esc/h back | q quit"
+            help_line = ("y confirm | n/Esc cancel" if confirm_agent else
+                         "Up/Down scroll | Esc/h back | q quit")
         else:
             section, selected = stack[-1]
             items = menu_for(section)
@@ -241,8 +312,37 @@ def run_ui(screen) -> None:
         if key == ord("q"):
             return
         if detail_title:
+            if confirm_agent:
+                if key == ord("y"):
+                    try:
+                        # Fresh setup needs an ordinary terminal for local prompts.
+                        setup = (agent_action == "install" and os.geteuid() == 0
+                                 and os.environ.get("AWTSERVER_TUI_TEST_MODE") != "1")
+                        if setup:
+                            curses.def_prog_mode()
+                            curses.endwin()
+                        try:
+                            detail = apply_agent_action(agent_action)
+                        except (EOFError, KeyboardInterrupt):
+                            detail = "Cancelled. Check Status before retrying."
+                        finally:
+                            if setup:
+                                curses.reset_prog_mode()
+                                screen.clear()
+                    except (OSError, ValueError, KeyError):
+                        detail = "Agent operation refused; inspect exact state before retry."
+                    agent_action = None
+                    confirm_agent = False
+                    scroll = 0
+                elif key in (27, ord("h"), curses.KEY_BACKSPACE, ord("n")):
+                    confirm_agent = False
+                    detail = "Cancelled. No action applied. Esc to return."
+                    agent_action = None
+                    scroll = 0
+                continue
             if key in (27, ord("h"), curses.KEY_BACKSPACE):
                 detail_title, detail, scroll, markdown_detail = "", "", 0, False
+                agent_action = None
             elif key in (curses.KEY_DOWN, ord("j")):
                 scroll += 1
             elif key in (curses.KEY_UP, ord("k")):
@@ -266,10 +366,18 @@ def run_ui(screen) -> None:
             label, action = items[stack[-1][1]]
             if action == "quit":
                 return
+            if action == "back":
+                if len(stack) > 1:
+                    stack.pop()
+                continue
             if action.startswith("menu:"):
                 stack.append((action.split(":", 1)[1], 0))
                 continue
             detail_title = label
+            agent_action = None
+            if action.startswith("agent:") and action.split(":", 1)[1] in AGENT_MUTATIONS:
+                agent_action = action.split(":", 1)[1]
+            confirm_agent = agent_action is not None
             markdown_detail = action.startswith("doc:")
             scroll = 0
             try:

@@ -101,6 +101,10 @@ DNS server 2: blank
 Advertise router as an additional IPv4 DNS server: off
 ```
 
+For ASUSWRT, the relevant controls are under LAN > DHCP Server > DNS and WINS Server Setting. Reserve the Pi-hole host's LAN address if needed. Use your actual local addresses, not another installation's values.
+
+For IPv6 DNS and Tailscale, see [Networking](NETWORKING.md). If a LAN-only override is needed for an existing HTTPS tailnet hostname, use Pi-hole's Local DNS Records to map your own hostname to your own server's LAN address; do not copy someone else's hostname or bypass the normal Tailscale DNS design.
+
 Reconnect clients after changing DHCP/DNS settings.
 
 Verify Pi-hole sees real LAN clients:

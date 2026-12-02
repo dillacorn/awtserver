@@ -1,0 +1,34 @@
+[Unit]
+Description=Awtserver optional service investigation cycle
+ConditionPathExists=/etc/awtserver-agent/service-investigation.json
+
+[Service]
+Type=oneshot
+User=awtserver-investigation
+Group=awtserver-investigation
+UMask=0077
+Environment=PATH=/usr/bin:/bin
+Environment=HOME=/nonexistent
+Environment=LC_ALL=C
+ExecStart=/usr/bin/python3 -I -B /opt/awtserver-investigation/awtserver_agent_service_cycle.py
+TimeoutStartSec=900s
+CPUQuota=25%
+MemoryMax=128M
+TasksMax=16
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/awtserver-investigation
+InaccessiblePaths=-/docker -/srv -/mnt -/media -/var/lib/docker -/var/lib/containerd -/run/docker.sock -/run/containerd/containerd.sock -/var/lib/awtserver-agent -/var/lib/awtserver-notify -/var/lib/awtserver-status -/opt/awtserver-mcp
+StandardOutput=journal
+StandardError=journal

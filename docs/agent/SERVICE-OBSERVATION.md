@@ -1,0 +1,23 @@
+# Service observation and inference handoff
+
+This source-checkout pilot observes an explicitly selected local systemd service, and optionally one explicitly selected dependency service. It does not discover targets, read raw logs, administer Docker, change units, or establish application health. No host installation or schedule is implied. Use a long-running service selected by the operator, not an inferred Compose name. Service names remain in the host report, never in the model prompt.
+
+```sh
+python3 awtserver/awtserver_agent_services.py example.service --maintenance no
+```
+
+Run as an ordinary user. The example name is a placeholder; first identify the exact live unit. The collector uses only /usr/bin/systemctl show with seven named properties, a fixed environment, five-second per-call timeout, and a bounded parsed response. Aliases, missing/unloaded units, inconsistent state, failed reads and changing snapshots do not trigger inference. It reads target and optional dependency twice; this is a best-effort stable sample, not an atomic dependency snapshot. Invocation IDs and monotonic state-change values are used locally for comparison and not exported. An active unit means no systemd failure observed, not application healthy; inactive/transitioning units require review. A failed unit with a known resource failure or failed dependency gets deterministic advice first; maintenance must be explicitly declared no for an unresolved failure to be eligible.
+
+The same command with --handoff emits only validated typed evidence for an eligible incident; exit 3 means no model request, exit 1 refusal. The isolated operator-owned runtime should consume this JSON only when the collector succeeds; no external client or model may select a unit or supply maintenance authority. An observed dependency unit failure is not proof of network reachability. The additional unit_result and dependency_unit_state fields are bounded enums; original diagnostics fixtures remain compatible. Actual collected observations remain separate from hypotheses. The model receives no service name, raw logs or credentials. It cannot run diagnostics, authorize repair or suppress escalation.
+
+This is a one-shot trigger gate, not a persistent worker. The separate [service incident ledger](SERVICE-LEDGER.md) implements durable episode tracking and single inference reservations. Operator-run OMV observation of the active MCP unit at c546c324 verified the no-inference path; a real failed-unit integration test, verified maintenance enrollment, scheduled collection, isolated runtime transport and automatic notifications remain outstanding. Never schedule repeated inference directly from this handoff without an incident ledger and runtime concurrency/resource guards. See LOCAL-DIAGNOSTICS.md for runtime requirements and measured results.
+
+## Optional direct MCP status
+
+The development branch adds observe_systemd_status. No daemon, extra scheduler, privileged execution, systemd write or remote-selected service name. The local operator may separately provision /etc/awtserver-agent/systemd-observation.json with root-controlled canonical ancestry, regular root-owned file, no group/other writes, maximum 4096 bytes, and exact JSON schema (illustrative names only):
+
+```json
+{"schema_version":1,"units":["example.service","backup-example.service"]}
+```
+
+Select only actual services authorized for remote metadata disclosure. Up to eight exact unique service names, no aliases, wildcard, caller arguments, timers, or free-form commands. Missing or invalid selection disables this capability. The existing unprivileged fixed systemctl show collector is reused, two matching reads per unit, each at most five seconds and a 15-second aggregate query budget; system calls and configuration reads still require an external deadline. Unobserved units remain unknown; changed selection discards the report. Only names, active state, reported result and coverage are exported. No private ledger, invocation IDs, raw logs, model calls or recovery authorization. This is a specific read-only subprocess exception to the previous file-only MCP adapter; the caller cannot select the binary, flags, service, path or command. No new permissions or systemd policy are granted; if the existing sandbox cannot read the system bus, report unavailable. Active/success is not application or backup health, and inactive oneshot services are not assumed failed. Native backup success and missed-schedule detection need separately verified job evidence. CI uses synthetic systemd responses and actual SDK transport. Actual intended-host sandbox/systemd verification and explicit opt-in remain outstanding; no production deployment.

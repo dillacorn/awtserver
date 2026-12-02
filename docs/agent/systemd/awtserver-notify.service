@@ -1,0 +1,33 @@
+[Unit]
+Description=Awtserver enrolled advisory notification cycle
+ConditionPathExists=/etc/awtserver-agent/notification-sources.json
+
+[Service]
+Type=oneshot
+User=awtserver-notify
+Group=awtserver-notify
+UMask=0077
+Environment=PATH=/usr/sbin:/usr/bin:/sbin:/bin
+Environment=HOME=/nonexistent
+Environment=LC_ALL=C
+ExecStart=/usr/bin/python3 -I -B /opt/awtserver-notify/awtserver_agent_notification_ntfy.py cycle --confirm-observation
+TimeoutStartSec=90s
+CPUQuota=25%
+MemoryMax=128M
+TasksMax=16
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/awtserver-notify
+InaccessiblePaths=-/docker -/srv -/mnt -/media -/var/lib/docker -/var/lib/containerd -/run/docker.sock -/run/containerd/containerd.sock -/var/lib/awtserver-agent -/var/lib/awtserver-status/private -/opt/awtserver-mcp
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,34 @@
+[Unit]
+Description=Awtserver optional sanitized historical summary publication
+ConditionPathExists=/etc/awtserver-agent/history-publication.json
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+Environment=PATH=/usr/bin:/bin
+Environment=HOME=/nonexistent
+Environment=LC_ALL=C
+ExecStart=/usr/bin/python3 -I -B /opt/awtserver-history-publisher/awtserver_agent_history_publisher.py --confirm-observation
+TimeoutStartSec=45s
+CPUQuota=50%
+MemoryMax=128M
+TasksMax=8
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_CHOWN CAP_SETUID CAP_SETGID
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/awtserver-status -/var/lib/awtserver-notify -/var/lib/awtserver-investigation
+InaccessiblePaths=-/docker -/srv -/mnt -/media -/var/lib/docker -/var/lib/containerd -/run/docker.sock -/run/containerd/containerd.sock -/var/lib/awtserver-agent -/var/lib/awtserver-status/private -/opt/awtserver-mcp
+StandardOutput=journal
+StandardError=journal

@@ -14,6 +14,7 @@ from unittest.mock import patch, MagicMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "awtserver"))
 import awtserver_tui as tui
+from importlib.util import spec_from_file_location, module_from_spec
 
 
 class FakeScreen:
@@ -56,7 +57,7 @@ class FakeScreen:
 
 def leaves(section="root", indexes=()):
     for i, (_, action) in enumerate(tui.menu_for(section)):
-        if action == "quit":
+        if action in ("quit", "back"):
             continue
         if action.startswith("menu:"):
             yield from leaves(action.split(":", 1)[1], (*indexes, i))
@@ -65,6 +66,14 @@ def leaves(section="root", indexes=()):
 
 
 class FullNavigationTests(unittest.TestCase):
+    def test_host_backend_walk_matches_executable_leaves(self):
+        path = Path(__file__).resolve().parents[1] / "migration/debian/host_tui_sandbox_test.py"
+        spec = spec_from_file_location("host_tui_sandbox_test", path)
+        host_test = module_from_spec(spec)
+        spec.loader.exec_module(host_test)
+        self.assertEqual([action for _, action in host_test.walk(tui)],
+                         [action for _, action in leaves()])
+
     @patch.object(tui.curses, "curs_set")
     def test_every_menu_item_can_be_opened_at_minimum_terminal_size(self, _):
         actions = list(leaves())
@@ -108,6 +117,35 @@ class FullNavigationTests(unittest.TestCase):
         self.assertIn("snapraid:plan", visited)
         self.assertIn("launch:gdu", visited)
         self.assertIn("launch:ncdu", visited)
+
+    @patch.object(tui.curses, "curs_set")
+    def test_agent_menu_simple_and_back_does_not_call_backend(self, _):
+        self.assertEqual([label for label, _ in tui.menu_for("agent")],
+                         ["Status", "Install", "Enable", "Disable", "Uninstall", "Back"])
+        root_index = next(i for i, item in enumerate(tui.ROOT_ITEMS) if item[1] == "menu:agent")
+        keys = [curses.KEY_DOWN]*root_index + [10] + [curses.KEY_UP, 10, ord("q")]
+        screen = FakeScreen(keys)
+        with patch.object(tui, "get_details") as get, patch.object(tui, "apply_agent_action") as apply:
+            tui.run_ui(screen)
+            get.assert_not_called()
+            apply.assert_not_called()
+        self.assertFalse(screen.keys)
+        self.assertTrue(any("Awtserver Agent" in text for _, _, text, _ in screen.frames[-1]))
+
+    @patch.object(tui.curses, "curs_set")
+    def test_agent_mutation_requires_separate_confirmation(self, _):
+        root_index = next(i for i, item in enumerate(tui.ROOT_ITEMS) if item[1] == "menu:agent")
+        action_index = next(i for i, item in enumerate(tui.SUBMENU["agent"]) if item[1] == "agent:install")
+        opening = [curses.KEY_DOWN]*root_index + [10] + [curses.KEY_DOWN]*action_index + [10]
+        for keys, expected in (([ord("q")], 0), ([ord("n"), ord("q")], 0),
+                               ([ord("y"), ord("q")], 1)):
+            with patch.object(tui, "get_details", return_value="preview"), \
+                    patch.object(tui.os, "geteuid", return_value=1000), \
+                    patch.object(tui, "apply_agent_action", return_value="result") as apply:
+                tui.run_ui(FakeScreen(opening + keys))
+                self.assertEqual(apply.call_count, expected)
+                if expected:
+                    apply.assert_called_once_with("install")
 
     @staticmethod
     def _parent(path):

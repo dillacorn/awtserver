@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh Awtserver Docker health snapshot every two minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/2:00
+AccuracySec=10s
+Persistent=false
+Unit=awtserver-docker-observer.service
+
+[Install]
+WantedBy=timers.target

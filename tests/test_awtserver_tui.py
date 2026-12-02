@@ -27,10 +27,10 @@ class TuiTests(unittest.TestCase):
                           return_value=[{"name": "test"}]), \
              patch.object(tui.awtserver_cron, "preview_cron",
                           return_value="No changes.\n") as preview:
-            self.assertEqual(json.loads(tui.get_details("doctor"))["os"], "Debian 13")
-            self.assertIn("storage", json.loads(tui.get_details("profiles")))
-            self.assertEqual(json.loads(tui.get_details("plan"))["profiles"], ["base"])
-            self.assertEqual(json.loads(tui.get_details("jobs"))["desired_jobs"][0]["name"], "test")
+            self.assertEqual(tui.get_details("doctor"), "Os: Debian 13")
+            self.assertIn("Storage:", tui.get_details("profiles"))
+            self.assertIn("- base", tui.get_details("plan"))
+            self.assertIn("Name: test", tui.get_details("jobs"))
             self.assertEqual(tui.get_details("cron"), "No changes.\n")
             plan.assert_called_once_with(list(tui.awtserver.DEFAULT_PROFILES))
             preview.assert_called_once_with([{"name": "test"}])

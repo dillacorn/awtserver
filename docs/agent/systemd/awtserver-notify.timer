@@ -1,0 +1,11 @@
+[Unit]
+Description=Awtserver enrolled notification polling and delivery
+
+[Timer]
+OnCalendar=*-*-* *:*:45
+AccuracySec=5s
+Persistent=false
+Unit=awtserver-notify.service
+
+[Install]
+WantedBy=timers.target

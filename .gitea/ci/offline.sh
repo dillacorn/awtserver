@@ -19,6 +19,19 @@ chown -R nobody:nogroup "$work"
 
 runuser -u nobody -- env AWTSERVER_SANDBOX_TEST=1 AWTSERVER_TUI_TEST_MODE=1 PYTHONDONTWRITEBYTECODE=1 bash -c 'cd "$1" && test "$(id -u)" -ne 0 && python3 -m unittest discover -s tests -v && bash .gitea/ci/cli-preview.sh' bash "$work/repo"
 
+# Actual Linux socket credentials and worker/ledger transport with synthetic advice.
+python3 -I -B tests/service_broker_acceptance.py --ci
+
+# Root-owned approval receipts only; all systemd mutations mocked, no host unit access.
+python3 -I -B tests/recovery_receipt_acceptance.py -v
+# Compile/import the real VM fixture without invoking any systemd operations.
+python3 -I -B tests/recovery_vm_acceptance.py --help
+python3 -I -B tests/agent_vm_acceptance.py --help
+python3 -I -B tests/pilot_migration_vm_acceptance.py --help
+python3 -I -B tests/notification_timer_vm_acceptance.py --help
+python3 -I -B tests/lifecycle_history_vm_acceptance.py --help
+python3 -I -B awtserver/awtserver_agent_inference_enrollment_vm.py plan
+
 # This test uses PATH-local mock docker, tailscale, ip and iptables commands.
 python3 -m unittest discover -s tests -p 'test_tailscale_dns_rescue.py' -v
 
@@ -44,6 +57,16 @@ docker-compose -f /tmp/transmission-base.yml -f docker/privacy/compose.transmiss
 python3 -m py_compile docker/watchtower/*.py docker/privacy/migrate_trawl.py tests/watchtower_fork_*.py
 docker-compose -f docker/watchtower/compose.yml config --quiet
 systemd-analyze calendar '*-*-* 05:00:00 America/New_York'
+systemd-analyze verify --man=no docs/agent/systemd/awtserver-agent-monitor.service docs/agent/systemd/awtserver-agent-monitor.timer
+systemd-analyze calendar '*-*-* *:00/5:00'
+systemd-analyze verify --man=no docs/agent/systemd/awtserver-docker-observer.service docs/agent/systemd/awtserver-docker-observer.timer
+systemd-analyze calendar '*-*-* *:00/2:00'
+systemd-analyze verify --man=no docs/agent/systemd/awtserver-notify.service docs/agent/systemd/awtserver-notify.timer
+systemd-analyze calendar '*-*-* *:*:45'
+systemd-analyze verify --man=no docs/agent/systemd/awtserver-history-publisher.service docs/agent/systemd/awtserver-history-publisher.timer
+systemd-analyze calendar '*-*-* *:00/5:30'
+systemd-analyze verify --man=no docs/agent/systemd/awtserver-investigation.service docs/agent/systemd/awtserver-investigation.timer
+systemd-analyze calendar '*-*-* *:00/15:15'
 
 bash -n docker/engine-upgrade-recovery/install.sh
 bash -n docker/pihole/dns-guard/install.sh

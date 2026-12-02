@@ -14,15 +14,13 @@ awtserver collects reusable scripts, Docker Compose configurations, and maintena
 | **Security** | SSH, Fail2ban, firewall |
 | **Maintenance** | SMART, UPS shutdown, backups, scheduled updates and alerts |
 
-## Install
+## Install and update
 
-On Debian 12/13, install the **awtserver command only**:
+- [INSTALL.md](INSTALL.md) — supported systems, command installation and Agent availability.
+- [UPDATE.md](UPDATE.md) — command updates, verification and preservation of existing services.
+- [Releases](https://github.com/dillacorn/awtserver/releases) — published versions when available.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/dillacorn/awtserver/main/install.sh | sudo bash
-```
-
-Then run `awtserver` (TUI), `sudo awtserver update` or `sudo awtserver uninstall`. Installer changes only its own program files. **Server configuration remains experimental and write-blocked outside disposable Debian 13 VMs**, including on OMV. Review [installation, updates and uninstall safety](docs/awtserver-cli.md) before running the remote script.
+Run `awtserver` for the terminal UI. Installing the command does not install Docker, replace OMV, or enable monitoring. See [CLI safety boundaries](docs/awtserver-cli.md) for details.
 
 Quick guides: [per-app Tailscale](docs/quick/remote-apps.md) · [Android Auto Rules](docs/quick/android-auto.md) · [implementation progress](docs/IMPLEMENTATION.md).
 
@@ -36,6 +34,7 @@ Quick guides: [per-app Tailscale](docs/quick/remote-apps.md) · [Android Auto Ru
 - [Server inventory and recovery](migration/debian/README.md) — host rebuild safeguards and service checklist
 
 - [Private Gitea CI](docs/gitea-ci.md) — optional maintainer runner and validation coverage
+- [Awtserver Agent](docs/agent/README.md) — optional Docker/resource monitoring, ntfy alerts and read-only remote diagnostics
 
 ## Principles
 

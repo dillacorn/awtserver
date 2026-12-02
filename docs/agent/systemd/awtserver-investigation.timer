@@ -1,0 +1,11 @@
+[Unit]
+Description=Run enrolled service investigation cycle
+
+[Timer]
+OnCalendar=*-*-* *:00/15:15
+AccuracySec=5s
+Persistent=false
+Unit=awtserver-investigation.service
+
+[Install]
+WantedBy=timers.target

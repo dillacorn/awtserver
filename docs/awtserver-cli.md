@@ -14,16 +14,32 @@ sudo awtserver uninstall
 This bootstrap gets a GitHub revision, fetches the source over HTTPS and installs the **allowlisted program files** into `/opt/awtserver`, with the command link `/usr/local/bin/awtserver`. As with any pipe-to-shell installation, review [the bootstrap source](https://github.com/dillacorn/awtserver/blob/main/install.sh) before running it. Requires Python 3, curl, and root privileges for system-wide installation. It never installs packages or starts services.
 
 - **Install** refuses an existing command or installation. No overwrite or change to existing user files.
-- **Update** fetches a SHA-pinned `main` archive, checks the installed manifest and file hashes, stages the new code and keeps rollback files if final cleanup fails. It refuses changed files, symlinks and unexpected contents.
+- **Update** fetches a SHA-pinned stable release archive, checks the installed manifest and file hashes, stages the new code and keeps rollback files if final cleanup fails. It refuses changed files, symlinks and unexpected contents.
 - **Uninstall** removes **only** the verified program files and the owned symlink. It leaves `/etc`, `/var/lib`, system jobs, Docker volumes, storage, backups and your existing NAS configurations alone. If anything is unrecognized, it fails without removing that content.
 - `awtserver version` prints the installed revision. `awtserver installer` previews a local install; no other management action is automatic.
 - On an already deployed system, always verify current service permissions and back up important configurations independently. This manager is **not** an OMV migration/uninstaller.
 
-Unattended automatic updates are **not** enabled. You explicitly run `sudo awtserver update`. A GitHub `main` merge provides a new upstream revision; no GitHub Release is needed.
+Unattended automatic updates are **not** enabled. You explicitly run `sudo awtserver update`. The latest stable GitHub Release selects the installed source revision by default. Explicit `sudo awtserver source gitea <https-origin> <username>` configures an optional root-only private source, and `sudo awtserver gitea update` uses only its stable Gitea Release. The token is entered interactively; normal updates ignore saved private credentials. No draft, prerelease, moving main fallback or unattended update. See [INSTALL.md](../INSTALL.md) and [UPDATE.md](../UPDATE.md) for migration from the former main-based updater.
 
 From a checkout, `python3 awtserver` opens the read-only TUI or `python3 awtserver/awtserver docs` displays the offline topics. Example: `python3 awtserver/awtserver docs android-auto`. Full service-configuration and disk-recovery workflows remain experimental.
 
 
+
+## Awtserver Agent
+
+The optional Agent on Debian 12 x86_64 OpenMediaVault is managed from the TUI or five commands:
+
+```bash
+awtserver agent status
+sudo awtserver agent install
+sudo awtserver agent enable
+sudo awtserver agent disable
+sudo awtserver agent uninstall
+```
+
+Each modifying action requires root and one local confirmation. Install guides fresh setup or verifies/restores an existing enrollment; enable starts monitoring, disable stops it and existing Agent remote access, and uninstall removes the verified monitoring programs while retaining state and optional connector enrollment. See [Agent setup](agent/INSTALL.md). Detailed machine-readable status is available with `awtserver agent status --json`.
+
+The command package accepts verified formats 2–4 and migrates them to the smaller format 5. Experimental inference, history publication and recovery tools are not part of the supported installed command. The command update does not replace running Agent programs or server configuration. Existing deployed Agent payloads remain usable after command updates.
 
 ## Try the CLI
 
@@ -89,7 +105,7 @@ With an interactive SSH or local TTY (at least 30 columns wide and 14 lines high
 python3 awtserver/awtserver_tui.py
 ```
 
-The compact TUI has **Status / Storage / SnapRAID / Maintenance / Packages / Guides** categories. **Arrow keys or j/k** select and scroll, **Enter** opens details, **Esc or h** returns, and **q** quits. The Guides menu groups short documents under Remote access, Networking, Applications, Storage and Maintenance. It does not write files, install packages, or activate jobs. Window resizing and a small-terminal warning are supported. Configuration selection and commit/apply workflows remain CLI-only while their safety gates are tested.
+The compact TUI has **Status / Storage / SnapRAID / Maintenance / Packages / Awtserver Agent / Guides** categories. **Arrow keys or j/k** select and scroll, **Enter** opens details, **Esc or h** returns, and **q** quits. The Guides menu groups short documents under Remote access, Networking, Applications, Storage and Maintenance. Ordinary navigation is read-only; the optional Agent submenu requires one confirmation and a supported root OMV session for lifecycle changes. It does not install packages or activate unrelated jobs. Window resizing and a small-terminal warning are supported. Configuration selection and commit/apply workflows remain CLI-only while their safety gates are tested.
 
 ## Safe OMV test workflow
 

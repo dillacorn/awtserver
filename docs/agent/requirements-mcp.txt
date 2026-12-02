@@ -1,0 +1,2 @@
+# Optional SDK, development/acceptance only. Transitive dependencies need a reviewed lock before production.
+mcp==2.3.0

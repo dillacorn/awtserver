@@ -19,7 +19,7 @@ import unittest
 
 def walk(menu, section="root"):
     for label, action in menu.menu_for(section):
-        if action == "quit":
+        if action in ("quit", "back"):
             continue
         if action.startswith("menu:"):
             yield from walk(menu, action.split(":", 1)[1])

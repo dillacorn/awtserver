@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import awtserver as cli
 import awtserver_docs as docs
 
+# AWTSERVER_EXPLICIT_GITEA_V1
+
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
@@ -41,6 +43,24 @@ def main(argv: list[str] | None = None) -> int:
     if args[0] in ("schedules", "schedule-review"):
         import awtserver_schedule_review as schedules
         return schedules.main(args[1:])
+    if args[0] == "agent":
+        try:
+            import awtserver_agent_manage as agent
+        except ModuleNotFoundError as error:
+            if error.name != "awtserver_agent_manage":
+                raise
+            print("Agent program payload absent; update the awtserver command again.", file=sys.stderr)
+            return 1
+        return agent.main(args[1:])
+    if args[0] == "source":
+        import awtserver_installer as installer
+        return installer.source_main(args[1:])
+    if args[0] == "gitea":
+        if len(args) != 2 or args[1] not in ("install", "update"):
+            print("Usage: sudo awtserver gitea {install|update}", file=sys.stderr)
+            return 2
+        import awtserver_installer as installer
+        return installer.main([args[1], "--apply"], gitea=True)
     if args[0] == "installer":
         import awtserver_installer as installer
         return installer.main(args[1:])

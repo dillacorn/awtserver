@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh enrolled Awtserver history summaries
+
+[Timer]
+OnCalendar=*-*-* *:00/5:30
+AccuracySec=5s
+Persistent=false
+Unit=awtserver-history-publisher.service
+
+[Install]
+WantedBy=timers.target

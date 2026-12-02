@@ -114,6 +114,23 @@ jobs:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
         run: bash .gitea/ci/debian13-packages.sh
+      - name: Validate native status against isolated synthetic SnapRAID array
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
+          test ! -e /etc/gitea-runner
+          test ! -e /etc/openmediavault
+          test "$(id -u)" -eq 0
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git remote get-url origin)" = "$SERVER_URL/$REPOSITORY.git"
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends snapraid
+          timeout 240s python3 -B tests/native_status_acceptance.py
   debian12-omv-guard:
     runs-on: ci-light
     container:
@@ -162,3 +179,16 @@ jobs:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
         run: bash .gitea/ci/debian12-omv.sh
+      - name: Validate optional MCP SDK in disposable Debian 12 environment
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+          SERVER_URL: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test -f /.dockerenv
+          test ! -S /var/run/docker.sock
+          test ! -e /etc/gitea-runner
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends python3-venv
+          bash .gitea/ci/mcp-stdio.sh

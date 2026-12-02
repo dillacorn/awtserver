@@ -67,6 +67,29 @@ This is the development coverage checklist, not a claim that a complete installe
 - [ ] Preserve known-good access, mounts and backups before retiring individual OMV components
 - [ ] Never disable/purge OMV on the real NAS until dependency and recovery checks have passed
 
+## E. Optional CPU-first maintenance agent
+
+- [x] Advisory prototype policy and hostile-response tests passed private CI at d883eb1 (three jobs; not runtime inference)
+- [x] Offline native sync/status capture classifier, schedule-window assessment and private SQLite observation ledger passed private CI at b92b0a0 (three jobs)
+- [x] AIO v3.4 reported-event classifier passed private CI at bce7aff, 26/26 unprivileged Debian 12/OMV tests and operator-piped live AIO excerpt classification
+- [x] Fixed-path unprivileged AIO collection and sanitized persistence: 4427ad1 passed private CI, 39/39 host tests, two successful transient sandboxed polls with deduplication and historical failure retention
+- [x] Systemd unit syntax and compact poll heartbeat validated on Debian 12/OMV; no persistent timer or effective isolation test implied
+- [x] VM-only pilot basic lifecycle: db961c0 passed 3/3 CI and fresh offline Debian 13 KVM acceptance (install, missing-source refusal, activation, repeat, stop, uninstall, unchanged ledger SHA-256); root-private source extraction required
+- [x] Selected effective sandbox checks and real scheduled observation after reboot passed in separate offline Debian 13 KVM guest: nonroot, capabilities, NoNewPrivs, cgroup limits, write/IPv4 denial, deduplicated heartbeat and unchanged ledger
+- [x] Operator-approved OMV observation-only deployment of db961c0: verified installed files and account, initial successful live poll, private ledger and enabled/active five-minute timer
+- [x] First autonomous OMV timer tick confirmed successful with identical evidence digest and recorded=false
+- [ ] Production reboot evidence; interrupted-install recovery and safe updates/reinstall
+- [x] Fixed no-argument read-only diagnostic contract and local MCP stdio SDK 2.3.0 acceptance passed at 7cb6798 (Debian 12/Python 3.11, actual handshake/discovery/calls and refusal)
+- [ ] Pinned transitive wheel hash lock, dependency security review, bounded tunnel runtime, separate remote authorization and actual connector test
+- [x] Initial read-only Debian 12/OMV compatibility evidence collected (Python 3.11, SQLite 3.40, systemd 252, local MTA executable, native SnapRAID status and AIO log markers; no inference or delivery test)
+- [ ] Read-only incident collectors, original failure capture, missed-job detection, durable audit and deduplicated notifications
+- [ ] Versioned runbooks and component-specific verification; sanitized incident fixtures and rules-only baseline versus CPU model benchmark with measured usefulness and resource limits
+- [ ] Explicitly scoped recovery executor, locks, authenticated approvals and advanced escalation
+- [ ] Optional provider-neutral Third-party LLM integration (MCP/tunnel and separately gated inference adapters), official documentation links, ChatGPT reference-client testing and local-only fallback; no GPU or account required
+- [ ] CLI/TUI installation with manifest migration, VM failure tests and separate production approval
+
+See [agent development plan](agent/README.md) and [design/incident acceptance matrix](agent/DESIGN.md) for boundaries and staged acceptance criteria. Only the explicitly documented observation-only OMV pilot has been deployed; no other production agent capabilities are implied.
+
 ## Invariants
 
 - Default read-only. Every mutation has a narrow target, preflight and explicit apply.

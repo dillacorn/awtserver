@@ -1,0 +1,30 @@
+[Unit]
+Description=Awtserver Agent read-only AIO monitor (pilot)
+
+[Service]
+Type=oneshot
+User=awtserver-agent
+Group=awtserver-agent
+UMask=0077
+ExecStart=/usr/bin/python3 -I -B /opt/awtserver-agent/awtserver_agent_incidents.py poll-aio --state-dir /var/lib/awtserver-agent
+TimeoutStartSec=20s
+CPUQuota=25%
+MemoryMax=128M
+TasksMax=8
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/var/lib/awtserver-agent
+InaccessiblePaths=-/run/docker.sock -/run/containerd/containerd.sock
+StandardOutput=journal
+StandardError=journal

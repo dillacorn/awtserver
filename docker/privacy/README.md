@@ -6,9 +6,11 @@ This guide walks you through setting up a privacy-focused Docker Compose stack u
 
 ## 🌐 1. Configure AirVPN Account Settings
 
-Before starting, follow this visual guide to properly configure your AirVPN settings:
+Open your AirVPN Client Area and select Config Generator. Choose Linux, WireGuard (UDP), your intended device and a server location. Generate the configuration and keep the private keys local.
 
-📸 [AirVPN Setup Guide](https://github.com/dillacorn/deb-omv-dots/tree/main/docker_compose_examples/privacy/airvpn_settings)
+For port forwarding, use Client Area > Ports > Manage. Request a port, associate it with the intended VPN device, and use the same remote and local listening port in the torrent client. Do not publish account details, VPN keys or assigned ports.
+
+See [example configuration screens](airvpn_settings/) for the protocol and server selection.
 
 ---
 
@@ -47,7 +49,7 @@ sudo docker compose up -d
 
 After launching, adjust the Transmission settings by referring to this visual guide:
 
-📸 [Transmission Settings Guide](https://github.com/dillacorn/deb-omv-dots/tree/main/docker_compose_examples/privacy/transmission_settings)
+📸 [Transmission Settings Guide](transmission_settings/)
 
 ---
 

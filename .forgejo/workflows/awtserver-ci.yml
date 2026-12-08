@@ -12,8 +12,6 @@ on:
       - 'docs/**'
       - 'install.sh'
       - '.forgejo/**'
-      - '.gitea/ci/**'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 # Forgejo does not enforce workflow permissions declarations.
@@ -68,7 +66,7 @@ jobs:
           EXPECTED_SHA: ${{ forgejo.sha }}
           SERVER_URL: ${{ forgejo.server_url }}
           REPOSITORY: ${{ forgejo.repository }}
-        run: bash .gitea/ci/offline.sh
+        run: bash .forgejo/ci/offline.sh
   debian13-package-resolution:
     runs-on: ci-light
     container:
@@ -117,7 +115,7 @@ jobs:
           EXPECTED_SHA: ${{ forgejo.sha }}
           SERVER_URL: ${{ forgejo.server_url }}
           REPOSITORY: ${{ forgejo.repository }}
-        run: bash .gitea/ci/debian13-packages.sh
+        run: bash .forgejo/ci/debian13-packages.sh
       - name: Validate native status against isolated synthetic SnapRAID array
         shell: bash
         env:
@@ -184,7 +182,7 @@ jobs:
           EXPECTED_SHA: ${{ forgejo.sha }}
           SERVER_URL: ${{ forgejo.server_url }}
           REPOSITORY: ${{ forgejo.repository }}
-        run: bash .gitea/ci/debian12-omv.sh
+        run: bash .forgejo/ci/debian12-omv.sh
       - name: Validate optional MCP SDK in disposable Debian 12 environment
         shell: bash
         env:
@@ -198,4 +196,4 @@ jobs:
           test ! -e /etc/gitea-runner
           test ! -e /etc/forgejo-runner
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends python3-venv
-          bash .gitea/ci/mcp-stdio.sh
+          bash .forgejo/ci/mcp-stdio.sh

@@ -17,7 +17,7 @@ mkdir "$work/repo"
 git archive HEAD | tar -x -C "$work/repo"
 chown -R nobody:nogroup "$work"
 
-runuser -u nobody -- env AWTSERVER_SANDBOX_TEST=1 AWTSERVER_TUI_TEST_MODE=1 PYTHONDONTWRITEBYTECODE=1 bash -c 'cd "$1" && test "$(id -u)" -ne 0 && python3 -m unittest discover -s tests -v && bash .gitea/ci/cli-preview.sh' bash "$work/repo"
+runuser -u nobody -- env AWTSERVER_SANDBOX_TEST=1 AWTSERVER_TUI_TEST_MODE=1 PYTHONDONTWRITEBYTECODE=1 bash -c 'cd "$1" && test "$(id -u)" -ne 0 && python3 -m unittest discover -s tests -v && bash .forgejo/ci/cli-preview.sh' bash "$work/repo"
 
 # Actual Linux socket credentials and worker/ledger transport with synthetic advice.
 python3 -I -B tests/service_broker_acceptance.py --ci

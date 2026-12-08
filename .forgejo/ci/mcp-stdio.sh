@@ -20,7 +20,7 @@ runuser -u nobody -- env -i PATH=/usr/bin:/bin HOME="$work" \
         set -euo pipefail
         cd "$1"
         python3 -m venv venv
-        timeout 120s venv/bin/python -B repo/.gitea/ci/mcp-wheel-audit.py
+        timeout 120s venv/bin/python -B repo/.forgejo/ci/mcp-wheel-audit.py
         mkdir wheels
         venv/bin/python -m pip --isolated download --disable-pip-version-check \
             --no-cache-dir --only-binary=:all: --no-deps --require-hashes --index-url https://pypi.org/simple \

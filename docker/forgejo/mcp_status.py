@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only inspection of an independently installed optional Gitea MCP stack."""
+"""Read-only inspection of an independently installed optional Forgejo MCP stack."""
 import argparse
 import json
 import re
@@ -58,10 +58,10 @@ def inspect_service(project, service, run=docker):
     return running, health, bool(ports and any(ports.values())), network == "host"
 
 
-def status(gitea_project, gitea_service, mcp_project, mcp_service, run=docker):
-    app = inspect_service(gitea_project, gitea_service, run)
+def status(forgejo_project, forgejo_service, mcp_project, mcp_service, run=docker):
+    app = inspect_service(forgejo_project, forgejo_service, run)
     if app is None or not app[0]:
-        return "SKIP: Gitea absent or stopped", 0
+        return "SKIP: Forgejo absent or stopped", 0
     mcp = inspect_service(mcp_project, mcp_service, run)
     if mcp is None:
         return "SKIP: optional MCP absent", 0
@@ -78,16 +78,16 @@ def status(gitea_project, gitea_service, mcp_project, mcp_service, run=docker):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--gitea-project", default="gitea")
-    parser.add_argument("--gitea-service", default="gitea")
-    parser.add_argument("--mcp-project", default="gitea-mcp")
-    parser.add_argument("--mcp-service", default="gitea-mcp")
+    parser.add_argument("--forgejo-project", default="forgejo")
+    parser.add_argument("--forgejo-service", default="forgejo")
+    parser.add_argument("--mcp-project", default="forgejo-mcp")
+    parser.add_argument("--mcp-service", default="forgejo-mcp")
     args = parser.parse_args()
-    names = (args.gitea_project, args.gitea_service, args.mcp_project, args.mcp_service)
+    names = (args.forgejo_project, args.forgejo_service, args.mcp_project, args.mcp_service)
     if any(not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", name) for name in names):
         parser.error("Invalid Compose project or service name")
     if names[:2] == names[2:]:
-        parser.error("Gitea and MCP must identify different services")
+        parser.error("Forgejo and MCP must identify different services")
     try:
         message, code = status(*names)
     except InspectionError as error:

@@ -92,6 +92,7 @@ API = "https://api.github.com/repos/dillacorn/awtserver"
 ARCHIVE = "https://codeload.github.com/dillacorn/awtserver/tar.gz/"
 MAX_DOWNLOAD = 20 * 1024 * 1024
 # AWTSERVER_EXPLICIT_GITEA_V1
+# AWTSERVER_EXPLICIT_FORGEJO_V1
 PRIVATE_SOURCE = Path("/etc/awtserver-update-source.json")
 REPOSITORY = "dillacorn/awtserver"
 STABLE_TAG = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
@@ -382,7 +383,7 @@ class PrivateSourceError(ValueError):
 
 class NoPrivateRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        raise PrivateSourceError("Unexpected redirect from configured Gitea origin")
+        raise PrivateSourceError("Unexpected redirect from configured Forgejo origin")
 
 
 def validate_private_origin(value):
@@ -397,7 +398,7 @@ def validate_private_origin(value):
                 or (parsed.port is not None and not 1 <= parsed.port <= 65535)):
             raise ValueError()
     except ValueError:
-        raise PrivateSourceError("Invalid private Gitea origin") from None
+        raise PrivateSourceError("Invalid private Forgejo origin") from None
     return value
 
 
@@ -414,14 +415,14 @@ def read_private_source(path):
         if len(raw) > 8192:
             raise PrivateSourceError("Oversized private source settings")
         try:
-            return GiteaSource(json.loads(raw))
+            return ForgejoSource(json.loads(raw))
         except (UnicodeError, json.JSONDecodeError):
             raise PrivateSourceError("Invalid private source settings") from None
 
 
 def save_private_source(path, settings):
     checked_parent(path.parent)
-    GiteaSource(settings)
+    ForgejoSource(settings)
     if os.path.lexists(path):
         read_private_source(path)
     fd, name = tempfile.mkstemp(prefix=".awtserver-source-", dir=path.parent)
@@ -437,7 +438,7 @@ def save_private_source(path, settings):
         Path(name).unlink(missing_ok=True)
 
 
-class GiteaSource:
+class ForgejoSource:
     def __init__(self, settings):
         if not isinstance(settings, dict) or set(settings) != {"origin", "username", "token"}:
             raise PrivateSourceError("Invalid private source settings")
@@ -445,9 +446,9 @@ class GiteaSource:
         self.username = settings["username"]
         self.token = settings["token"]
         if not isinstance(self.username, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", self.username):
-            raise PrivateSourceError("Invalid Gitea username")
+            raise PrivateSourceError("Invalid Forgejo username")
         if not isinstance(self.token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{16,512}", self.token):
-            raise PrivateSourceError("Invalid Gitea read-only access token")
+            raise PrivateSourceError("Invalid Forgejo read-only access token")
         self.remote = self.origin + "/" + REPOSITORY + ".git"
         self.api_root = self.origin + "/api/v1/repos/" + REPOSITORY
 
@@ -468,9 +469,9 @@ class GiteaSource:
         except (OSError, ValueError) as exc:
             if isinstance(exc, PrivateSourceError):
                 raise
-            raise PrivateSourceError("Gitea metadata request failed") from None
+            raise PrivateSourceError("Forgejo metadata request failed") from None
         if not isinstance(data, dict):
-            raise PrivateSourceError("Malformed Gitea metadata")
+            raise PrivateSourceError("Malformed Forgejo metadata")
         return data
 
     def verify_repository(self):
@@ -486,7 +487,7 @@ class GiteaSource:
         if (not isinstance(tag, str) or not STABLE_TAG.fullmatch(tag)
                 or release.get("draft") is not False or release.get("prerelease") is not False
                 or not isinstance(published, str) or not published or published.startswith("0001-")):
-            raise PrivateSourceError("No supported published stable Gitea release")
+            raise PrivateSourceError("No supported published stable Forgejo release")
         return tag
 
     def git(self, cwd, *args, authenticated=False, output=None):
@@ -511,15 +512,15 @@ class GiteaSource:
                                     stdout=output if output is not None else subprocess.PIPE,
                                     stderr=subprocess.DEVNULL, timeout=180, check=False)
         except (OSError, subprocess.SubprocessError):
-            raise PrivateSourceError("Gitea Git operation failed") from None
+            raise PrivateSourceError("Forgejo Git operation failed") from None
         if result.returncode:
-            raise PrivateSourceError("Gitea Git operation failed")
+            raise PrivateSourceError("Forgejo Git operation failed")
         return result.stdout.decode("ascii") if output is None else None
 
     def archive_latest(self, directory):
         tag = self.latest()
         ref = "refs/tags/" + tag
-        with tempfile.TemporaryDirectory(prefix="awtserver-gitea-", dir=directory) as temp:
+        with tempfile.TemporaryDirectory(prefix="awtserver-forgejo-", dir=directory) as temp:
             self.git(temp, "init", "--bare", "--template=", "-q")
             refs = {}
             for line in self.git(temp, "ls-remote", "--exit-code", self.remote,
@@ -527,7 +528,7 @@ class GiteaSource:
                 fields = line.split("\t")
                 if (len(fields) != 2 or not COMMIT_SHA.fullmatch(fields[0])
                         or fields[1] not in (ref, ref + "^{}") or fields[1] in refs):
-                    raise PrivateSourceError("Unexpected Gitea tag reference")
+                    raise PrivateSourceError("Unexpected Forgejo tag reference")
                 refs[fields[1]] = fields[0]
             if ref not in refs:
                 raise PrivateSourceError("Published release has no matching Git tag")
@@ -536,7 +537,7 @@ class GiteaSource:
             commit = self.git(temp, "rev-parse", "FETCH_HEAD^{commit}").strip()
             if (fetched != refs[ref] or not COMMIT_SHA.fullmatch(commit)
                     or commit != refs.get(ref + "^{}", refs[ref])):
-                raise PrivateSourceError("Gitea release tag changed or does not resolve to a commit")
+                raise PrivateSourceError("Forgejo release tag changed or does not resolve to a commit")
             with tempfile.TemporaryFile(dir=directory) as archive:
                 self.git(temp, "archive", "--format=tar.gz", "--prefix=awtserver-" + commit + "/",
                          commit, output=archive)
@@ -552,7 +553,7 @@ def source_main(argv=None):
     commands = parser.add_subparsers(dest="action")
     commands.add_parser("status")
     commands.add_parser("github")
-    configure = commands.add_parser("gitea")
+    configure = commands.add_parser("forgejo")
     configure.add_argument("origin")
     configure.add_argument("username")
     args = parser.parse_args(argv)
@@ -562,9 +563,9 @@ def source_main(argv=None):
         if args.action in (None, "status"):
             print("Default update source: GitHub")
             if os.path.lexists(path):
-                print("Optional Gitea source: " + read_private_source(path).origin)
+                print("Optional Forgejo source: " + read_private_source(path).origin)
             else:
-                print("Optional Gitea source: not configured")
+                print("Optional Forgejo source: not configured")
         elif args.action == "github":
             if os.path.lexists(path):
                 read_private_source(path)
@@ -575,27 +576,27 @@ def source_main(argv=None):
             if not sys.stdin.isatty():
                 raise PrivateSourceError("Configure credentials from an interactive terminal")
             settings = {"origin": origin, "username": args.username,
-                        "token": getpass.getpass("Gitea read-only access token: ")}
-            GiteaSource(settings).verify_repository()
+                        "token": getpass.getpass("Forgejo read-only access token: ")}
+            ForgejoSource(settings).verify_repository()
             save_private_source(path, settings)
-            print("Optional Gitea source configured; use sudo awtserver gitea update.")
+            print("Optional Forgejo source configured; use sudo awtserver forgejo update.")
     except (OSError, ValueError, EOFError, KeyboardInterrupt, TypeError):
         print("ERROR: Private source configuration failed; existing program files unchanged.", file=sys.stderr)
         return 1
     return 0
 
 
-def fetch_release(source_root: Path, *, revision=None, gitea=False) -> tuple[Path, str]:
+def fetch_release(source_root: Path, *, revision=None, forgejo=False) -> tuple[Path, str]:
     """Extract only allowlisted files from the resolved or bootstrap-pinned commit."""
-    if gitea:
+    if forgejo:
         if revision is not None:
-            raise PrivateSourceError("Gitea updates require a published stable release")
+            raise PrivateSourceError("Forgejo updates require a published stable release")
         command_install_guard()
         try:
             tag, commit, payload = read_private_source(PRIVATE_SOURCE).archive_latest(source_root)
         except (OSError, TypeError, UnicodeError, json.JSONDecodeError):
-            raise PrivateSourceError("Private Gitea source unavailable; GitHub will not be used") from None
-        print("Gitea stable release: " + tag)
+            raise PrivateSourceError("Private Forgejo source unavailable; GitHub will not be used") from None
+        print("Forgejo stable release: " + tag)
     else:
         if revision is None:
             tag, commit = resolve_release()
@@ -604,7 +605,7 @@ def fetch_release(source_root: Path, *, revision=None, gitea=False) -> tuple[Pat
             commit = revision
     if not isinstance(commit, str) or not COMMIT_SHA.fullmatch(commit):
         raise ValueError("Invalid source revision")
-    if not gitea:
+    if not forgejo:
         payload = _download(ARCHIVE + commit)
     source = source_root / "checkout"
     source.mkdir()
@@ -630,14 +631,14 @@ def fetch_release(source_root: Path, *, revision=None, gitea=False) -> tuple[Pat
     if found != set(required):
         raise ValueError("Downloaded source is incomplete")
     check_source(source)
-    if gitea:
+    if forgejo:
         for name in ("awtserver", "awtserver_installer.py"):
-            if "# AWTSERVER_EXPLICIT_GITEA_V1" not in (source / name).read_text(encoding="utf-8").splitlines():
-                raise PrivateSourceError("Selected release predates explicit Gitea update support; installed program preserved")
+            if "# AWTSERVER_EXPLICIT_FORGEJO_V1" not in (source / name).read_text(encoding="utf-8").splitlines():
+                raise PrivateSourceError("Selected release predates explicit Forgejo update support; installed program preserved")
     return source, commit
 
 
-def main(argv: list[str] | None = None, *, gitea=False) -> int:
+def main(argv: list[str] | None = None, *, forgejo=False) -> int:
     parser = argparse.ArgumentParser(
         prog="awtserver installer",
         description="Manage only awtserver CLI files (no server service changes)")
@@ -648,8 +649,8 @@ def main(argv: list[str] | None = None, *, gitea=False) -> int:
                         help="Legacy option; service writes remain VM-only")
     args = parser.parse_args(argv)
     try:
-        if gitea and args.operation not in ("install", "update"):
-            raise ValueError("Gitea source applies only to install or update")
+        if forgejo and args.operation not in ("install", "update"):
+            raise ValueError("Forgejo source applies only to install or update")
         if args.operation == "status":
             data = checked_install()
             print(f"Installed revision: {data['revision']}")
@@ -661,9 +662,9 @@ def main(argv: list[str] | None = None, *, gitea=False) -> int:
             print("Preview only. No files changed.")
             return 0
         if args.operation == "install":
-            if gitea:
+            if forgejo:
                 with tempfile.TemporaryDirectory(prefix="awtserver-fetch-") as temp:
-                    source, revision = fetch_release(Path(temp), gitea=True)
+                    source, revision = fetch_release(Path(temp), forgejo=True)
                     install(source, revision=revision)
             else:
                 install()
@@ -673,8 +674,8 @@ def main(argv: list[str] | None = None, *, gitea=False) -> int:
             print("Removed awtserver program only. Server data and configuration remain.")
         else:
             with tempfile.TemporaryDirectory(prefix="awtserver-fetch-") as temp:
-                source, revision = (fetch_release(Path(temp), gitea=True)
-                                    if gitea else fetch_release(Path(temp)))
+                source, revision = (fetch_release(Path(temp), forgejo=True)
+                                    if forgejo else fetch_release(Path(temp)))
                 changed = update(source, revision=revision)
                 print("Updated awtserver command." if changed else "Already up to date.")
     except (OSError, ValueError, KeyError, RuntimeError, json.JSONDecodeError,

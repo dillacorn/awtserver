@@ -5,3 +5,4 @@
 /backups/
 /config/*
 !/config/serve.json
+!/config/openssh.down

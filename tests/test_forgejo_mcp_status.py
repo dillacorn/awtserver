@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 
 SPEC = importlib.util.spec_from_file_location(
-    "mcp_status", Path(__file__).resolve().parents[1] / "docker/gitea/mcp_status.py")
+    "mcp_status", Path(__file__).resolve().parents[1] / "docker/forgejo/mcp_status.py")
 mcp = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(mcp)
 
@@ -39,7 +39,7 @@ def row(ident, project, service, running=True, health="healthy", ports=None, net
 
 
 class MCPStatusTests(unittest.TestCase):
-    names = ("gitea", "gitea", "gitea-mcp", "gitea-mcp")
+    names = ("forgejo", "forgejo", "forgejo-mcp", "forgejo-mcp")
 
     def check(self, app=None, tunnel=None, names=None):
         names = names or self.names
@@ -53,11 +53,11 @@ class MCPStatusTests(unittest.TestCase):
         self.assertTrue(all(call[0] in ("ps", "inspect") for call in fake.calls))
         return result, fake.calls
 
-    def test_gitea_absent_and_stopped(self):
+    def test_forgejo_absent_and_stopped(self):
         for app in (None, [row("a", *self.names[:2], running=False)]):
             result, calls = self.check(app)
-            self.assertIn("SKIP: Gitea", result[0])
-            self.assertFalse(any("label=com.docker.compose.project=gitea-mcp" in c for c in calls))
+            self.assertIn("SKIP: Forgejo", result[0])
+            self.assertFalse(any("label=com.docker.compose.project=forgejo-mcp" in c for c in calls))
 
     def test_optional_absent_stopped_and_healthy(self):
         app = [row("a", *self.names[:2])]

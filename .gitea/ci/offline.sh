@@ -78,6 +78,6 @@ apt-config -c docker/engine-upgrade-recovery/90-omv-docker-upgrade-recovery dump
 docker/engine-upgrade-recovery/install.sh --check
 
 # Render examples with synthetic values; never start services.
-GITEA_DOMAIN=gitea.example-tailnet.ts.net GITEA_DB_PASSWORD=ci-placeholder GITEA_SECRET_KEY=ci-placeholder GITEA_INTERNAL_TOKEN=ci-placeholder docker-compose --env-file docker/gitea/.env.example -f docker/gitea/compose.yml config --quiet
-GITEA_DOMAIN=gitea.example-tailnet.ts.net GITEA_DB_PASSWORD=ci-placeholder GITEA_SECRET_KEY=ci-placeholder GITEA_INTERNAL_TOKEN=ci-placeholder docker-compose --env-file docker/gitea/.env.example -f docker/gitea/compose.yml -f docker/gitea/compose.local-webapps.yml config --quiet
+FORGEJO_DOMAIN=forgejo.example-tailnet.ts.net FORGEJO_DB_PASSWORD=ci-placeholder FORGEJO_SECRET_KEY=ci-placeholder FORGEJO_INTERNAL_TOKEN=ci-placeholder docker-compose --env-file docker/forgejo/.env.example -f docker/forgejo/compose.yml config --quiet
+FORGEJO_DOMAIN=forgejo.example-tailnet.ts.net FORGEJO_DB_PASSWORD=ci-placeholder FORGEJO_SECRET_KEY=ci-placeholder FORGEJO_INTERNAL_TOKEN=ci-placeholder docker-compose --env-file docker/forgejo/.env.example -f docker/forgejo/compose.yml -f docker/forgejo/compose.local-webapps.yml config --quiet
 bash -n docker/tailscale-certs/renew.sh

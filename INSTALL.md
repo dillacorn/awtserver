@@ -6,7 +6,7 @@ awtserver is a set of Debian server administration tools and documentation, not 
 
 - An existing Debian 12 or 13 installation, including Debian-based OMV.
 - Python 3, curl, and root privileges for the system-wide command installation.
-- HTTPS access to the public GitHub repository, or Git and HTTPS access to an explicitly configured private Gitea repository.
+- HTTPS access to the public GitHub repository, or Git and HTTPS access to an explicitly configured private Forgejo repository.
 
 The command installer manages only `/opt/awtserver` and `/usr/local/bin/awtserver`. It does not install packages, configure disks, change jobs or networking, modify Docker applications, or start monitoring services. Existing OMV email alerts remain independent.
 
@@ -22,14 +22,14 @@ If awtserver is already installed, follow [UPDATE.md](UPDATE.md) instead. The in
 
 ### Optional private installation
 
-From a trusted local checkout of a release supporting Gitea updates, configure private source credentials and install the latest compatible published Gitea release:
+From a trusted local checkout of a release supporting Forgejo updates, configure private source credentials and install the latest compatible published Forgejo release:
 
 ```bash
-sudo ./awtserver/awtserver source gitea https://gitea.example.net YOUR_GITEA_USERNAME
-sudo ./awtserver/awtserver gitea install
+sudo ./awtserver/awtserver source forgejo https://forgejo.example.net YOUR_FORGEJO_USERNAME
+sudo ./awtserver/awtserver forgejo install
 ```
 
-Git is required. The token is entered interactively and stored root-only outside the command installation. Use `gitea update` instead when the command already exists. See [UPDATE.md](UPDATE.md) for source selection and credential removal. Ordinary installation and update commands remain GitHub-based.
+Git is required. The token is entered interactively and stored root-only outside the command installation. Use `forgejo update` instead when the command already exists. See [UPDATE.md](UPDATE.md) for source selection and credential removal. Ordinary installation and update commands remain GitHub-based.
 
 ## Verify and start
 

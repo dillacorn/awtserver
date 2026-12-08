@@ -55,6 +55,10 @@ OMV's send-email setting routes command output to its configured mail recipient;
 
 The optional privacy stack uses `tailscale-amutorrent` with persistent state and exported certificates in `/docker/privacy/ts/amutorrent/state/certs`. `renew.sh` includes this service. Before scheduling renewal, inspect the actual sidecar and run the script with `--dry-run`; verify that the expected MagicDNS identity, cert files, expiry and nginx certificate mount match the live host. This does **not** renew the separate Tailscale Serve HTTPS certificate.
 
-## Optional Gitea LAN certificate
+## Historical Gitea LAN certificate (retired in candidate)
 
-The Gitea entry uses `tailscale-gitea` and `/docker/gitea/ts/state/certs` on the recorded OMV layout. The script checks the sidecar state mount before renewal. It skips an absent or stopped sidecar; when Gitea uses only Tailscale Serve, exported certificates are optional. Before enabling this entry on a different host, verify the actual paths and Nginx mounts. `--dry-run` does not create the certificate directories. The existing Nginx restart behavior still applies when renewal occurs. See [Gitea operations](../gitea/OPERATIONS.md) for the LAN path and validation boundaries.
+The former Gitea entry used `tailscale-gitea` and `/docker/gitea/ts/state/certs` on the recorded OMV layout. The script checks the sidecar state mount before renewal. It skips an absent or stopped sidecar; when Gitea uses only Tailscale Serve, exported certificates are optional. Before enabling this entry on a different host, verify the actual paths and Nginx mounts. `--dry-run` does not create the certificate directories. The existing Nginx restart behavior still applies when renewal occurs. See [Gitea operations](../gitea/OPERATIONS.md) for the LAN path and validation boundaries.
+
+## Optional Forgejo LAN certificate
+
+Forgejo uses a separate `tailscale-forgejo` sidecar and exported certificate directory `/docker/forgejo/ts/state/certs`. Verify the actual state bind mount to `/var/lib/tailscale` and read-only Nginx certificate directory mount before enabling renewal. The script rejects an unexpected Forgejo state mount and skips an absent or stopped sidecar. The cutover candidate removes Gitea renewal; the live script is changed only during retirement. Run `bash -n` and `--dry-run` before replacing a live script; compare local settings and preserve the existing weekly OMV job. Verify actual scheduled renewal and the served certificate separately; dry-run does not issue certificates or restart Nginx.

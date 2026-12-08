@@ -86,61 +86,20 @@ class StandaloneVerifierTests(unittest.TestCase):
         with self.assertRaisesRegex(wt.Stop, "missing Compose project/service"):
             wt.verify_runtime(all_containers, names)
 
-    def gitea_fleet(self):
-        containers, _ = fleet()
-        parent = containers["gluetun"]["Id"]
-        for name in wt.ADDITIONAL:
-            containers[name] = make_container(
-                name, labels=compose_labels(),
-                network="container:" + parent if name in wt.GLUETUN_CLIENTS else "bridge")
-        for name, service in (("gitea", "gitea"), ("tailscale-gitea", "tailscale"),
-                              ("gitea-postgres", "postgres")):
-            meta = compose_labels() | {"com.docker.compose.project": "gitea",
-                                       "com.docker.compose.service": service}
-            if service == "postgres":
-                meta["com.centurylinklabs.watchtower.enable"] = "false"
-            containers[name] = make_container(name, labels=meta,
-                                             health="healthy" if service == "postgres" else None)
-        containers["gitea"]["HostConfig"]["NetworkMode"] = (
-            "container:" + containers["tailscale-gitea"]["Id"])
-        names = sorted(wt.WITH_GITEA)
-        containers["watchtower"]["Config"]["Cmd"] = [
-            "--schedule", wt.SCHEDULE, "--no-startup-message", *names]
-        return containers, names
-
-    def test_gitea_exact_30_targets(self):
-        containers, names = self.gitea_fleet()
-        self.assertEqual(wt.verify_runtime(containers, names), names)
-        with tempfile.TemporaryDirectory() as tmp:
-            manifest = Path(tmp) / "targets.json"
-            for selected in (names, names[:-1], names + ["gitea-postgres"],
-                             names[:-1] + [names[0]]):
+    def test_retired_forge_targets_are_not_enrolled(self):
+        for extra in (["gitea", "tailscale-gitea"],
+                      ["forgejo", "tailscale-forgejo"],
+                      ["forgejo-postgres"], ["forgejo-mcp"]):
+            names = sorted(wt.EXPANDED) + extra
+            with tempfile.TemporaryDirectory() as tmp:
+                manifest = Path(tmp) / "targets.json"
                 manifest.write_text(json.dumps({"schedule": wt.SCHEDULE,
-                                                "container_names": selected}))
+                                                "container_names": names}))
                 manifest.chmod(0o600)
-                if selected == names:
-                    self.assertEqual(wt.read_targets(Path(tmp)), names)
-                else:
-                    with self.assertRaises(wt.Stop):
-                        wt.read_targets(Path(tmp))
-
-    def test_gitea_fails_closed_on_db_namespace_and_identity(self):
-        for change, message in (
-            (lambda f: f.pop("gitea-postgres"), "PostgreSQL not healthy"),
-            (lambda f: f["gitea-postgres"]["State"]["Health"].update(Status="unhealthy"),
-             "PostgreSQL not healthy"),
-            (lambda f: f["gitea-postgres"]["Config"]["Labels"].pop(
-                "com.centurylinklabs.watchtower.enable"), "opted out"),
-            (lambda f: f["gitea"]["HostConfig"].update(NetworkMode="bridge"),
-             "current Tailscale namespace"),
-            (lambda f: f["gitea"]["Config"]["Labels"].update(
-                {"com.docker.compose.project": "wrong"}), "unexpected Compose identity"),
-        ):
-            with self.subTest(message=message):
-                containers, names = self.gitea_fleet()
-                change(containers)
-                with self.assertRaisesRegex(wt.Stop, message):
-                    wt.verify_runtime(containers, names)
+                with self.assertRaises(wt.Stop):
+                    wt.read_targets(Path(tmp))
+            with self.assertRaises(wt.Stop):
+                wt.verify_runtime({}, names)
 
     def test_unapproved_second_transmission_is_rejected(self):
         all_containers, names = fleet()
@@ -194,7 +153,7 @@ class StandaloneVerifierTests(unittest.TestCase):
             private.chmod(0o600)
             manifest.write_text(json.dumps({"schedule": wt.SCHEDULE,
                                             "container_names": ["app-ntfy"]}))
-            with self.assertRaisesRegex(wt.Stop, "24/28/30-target policy"):
+            with self.assertRaisesRegex(wt.Stop, "24/28-target policy"):
                 wt.read_targets(root)
 
     def test_smtp_mandatory_tls(self):

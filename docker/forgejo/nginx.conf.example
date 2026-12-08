@@ -2,10 +2,10 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
     http2 on;
-    server_name gitea.example-tailnet.ts.net;
+    server_name forgejo.example-tailnet.ts.net;
 
-    ssl_certificate     /etc/nginx/gitea-certs/gitea.example-tailnet.ts.net.crt;
-    ssl_certificate_key /etc/nginx/gitea-certs/gitea.example-tailnet.ts.net.key;
+    ssl_certificate     /etc/nginx/forgejo-certs/forgejo.example-tailnet.ts.net.crt;
+    ssl_certificate_key /etc/nginx/forgejo-certs/forgejo.example-tailnet.ts.net.key;
     ssl_protocols       TLSv1.2 TLSv1.3;
     ssl_session_timeout 1d;
     ssl_session_cache   shared:SSL:10m;
@@ -22,7 +22,7 @@ server {
     send_timeout 3600;
 
     location / {
-        set $local_backend "http://tailscale-gitea:3000";
+        set $local_backend "http://tailscale-forgejo:3000";
         proxy_pass $local_backend;
         proxy_http_version 1.1;
 

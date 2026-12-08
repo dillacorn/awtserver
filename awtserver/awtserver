@@ -16,6 +16,7 @@ import awtserver as cli
 import awtserver_docs as docs
 
 # AWTSERVER_EXPLICIT_GITEA_V1
+# AWTSERVER_EXPLICIT_FORGEJO_V1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -55,12 +56,12 @@ def main(argv: list[str] | None = None) -> int:
     if args[0] == "source":
         import awtserver_installer as installer
         return installer.source_main(args[1:])
-    if args[0] == "gitea":
+    if args[0] == "forgejo":
         if len(args) != 2 or args[1] not in ("install", "update"):
-            print("Usage: sudo awtserver gitea {install|update}", file=sys.stderr)
+            print("Usage: sudo awtserver forgejo {install|update}", file=sys.stderr)
             return 2
         import awtserver_installer as installer
-        return installer.main([args[1], "--apply"], gitea=True)
+        return installer.main([args[1], "--apply"], forgejo=True)
     if args[0] == "installer":
         import awtserver_installer as installer
         return installer.main(args[1:])

@@ -122,7 +122,9 @@ Before any Compose recreation, inspect:
 docker inspect pihole --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}'
 ```
 
-Preserve every active overlay.
+Preserve every active overlay. Compare the ordered running Compose file labels with the local `COMPOSE_FILE` pin; use the append-only pinning helper when an overlay was added without updating the pin.
+
+If `dnsproxy` shares Pi-hole's network namespace, verify both live namespace inodes after any Pi-hole recreation (including automatic updates). A running proxy may still be attached to the previous container's namespace. If confirmed stale, repair only the verified proxy service with the full Compose file set and `--no-deps --force-recreate`, preserve Pi-hole's ID, and verify LAN and Tailscale DNS over UDP and TCP. See [DNS recovery](DNS-RECOVERY.md#recover-a-stale-shared-dns-network-namespace).
 
 Residential DHCPv6-PD prefixes can change. If the delegated prefix changes, update the macvlan subnet, gateway, Pi-hole IPv6 address, and router DNS target together.
 

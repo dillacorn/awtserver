@@ -11,12 +11,14 @@ on:
       - 'tests/**'
       - 'docs/**'
       - 'install.sh'
-      - '.gitea/**'
+      - '.forgejo/**'
+      - '.gitea/ci/**'
       - '.github/workflows/**'
   workflow_dispatch:
 
-permissions:
-  contents: read
+# Forgejo does not enforce workflow permissions declarations.
+# The automatic token is temporary and repository-scoped, but may write.
+# Use trusted private pushes only; do not grant additional integrations.
 
 jobs:
   offline:
@@ -30,6 +32,7 @@ jobs:
           test -f /.dockerenv
           test ! -S /var/run/docker.sock
           test ! -e /etc/gitea-runner
+          test ! -e /etc/forgejo-runner
           test "$(id -u)" -eq 0
           test "$(id -u nobody)" -ne 0
           apt-get update -qq
@@ -38,15 +41,15 @@ jobs:
       - name: Checkout private repository
         shell: bash
         env:
-          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          JOB_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           umask 077
           test -n "$JOB_TOKEN"
-          # Trusted Gitea event context only; no external PR input.
+          # Trusted Forgejo event context only; no external PR input.
           [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
           [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -62,9 +65,9 @@ jobs:
       - name: Validate offline
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: bash .gitea/ci/offline.sh
   debian13-package-resolution:
     runs-on: ci-light
@@ -79,6 +82,7 @@ jobs:
           test -f /.dockerenv
           test ! -S /var/run/docker.sock
           test ! -e /etc/gitea-runner
+          test ! -e /etc/forgejo-runner
           test "$(id -u)" -eq 0
           test "$(id -u nobody)" -ne 0
           apt-get update -qq
@@ -86,15 +90,15 @@ jobs:
       - name: Checkout private repository
         shell: bash
         env:
-          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          JOB_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           umask 077
           test -n "$JOB_TOKEN"
-          # Trusted Gitea event context only; no external PR input.
+          # Trusted Forgejo event context only; no external PR input.
           [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
           [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -110,21 +114,22 @@ jobs:
       - name: Validate debian13-package-resolution
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: bash .gitea/ci/debian13-packages.sh
       - name: Validate native status against isolated synthetic SnapRAID array
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           test -f /.dockerenv
           test ! -S /var/run/docker.sock
           test ! -e /etc/gitea-runner
+          test ! -e /etc/forgejo-runner
           test ! -e /etc/openmediavault
           test "$(id -u)" -eq 0
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
@@ -144,6 +149,7 @@ jobs:
           test -f /.dockerenv
           test ! -S /var/run/docker.sock
           test ! -e /etc/gitea-runner
+          test ! -e /etc/forgejo-runner
           test "$(id -u)" -eq 0
           test "$(id -u nobody)" -ne 0
           apt-get update -qq
@@ -151,15 +157,15 @@ jobs:
       - name: Checkout private repository
         shell: bash
         env:
-          JOB_TOKEN: ${{ secrets.GITEA_TOKEN }}
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          JOB_TOKEN: ${{ secrets.FORGEJO_TOKEN }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           umask 077
           test -n "$JOB_TOKEN"
-          # Trusted Gitea event context only; no external PR input.
+          # Trusted Forgejo event context only; no external PR input.
           [[ "$SERVER_URL" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]+)?$ ]]
           [[ "$REPOSITORY" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]]
@@ -175,20 +181,21 @@ jobs:
       - name: Validate debian12-omv-guard
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: bash .gitea/ci/debian12-omv.sh
       - name: Validate optional MCP SDK in disposable Debian 12 environment
         shell: bash
         env:
-          EXPECTED_SHA: ${{ github.sha }}
-          SERVER_URL: ${{ github.server_url }}
-          REPOSITORY: ${{ github.repository }}
+          EXPECTED_SHA: ${{ forgejo.sha }}
+          SERVER_URL: ${{ forgejo.server_url }}
+          REPOSITORY: ${{ forgejo.repository }}
         run: |
           set -euo pipefail
           test -f /.dockerenv
           test ! -S /var/run/docker.sock
           test ! -e /etc/gitea-runner
+          test ! -e /etc/forgejo-runner
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-remove --no-install-recommends python3-venv
           bash .gitea/ci/mcp-stdio.sh

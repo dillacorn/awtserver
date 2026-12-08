@@ -41,7 +41,7 @@ RESTART_NGINX=1
 
 # Optional sidecar services to renew.
 # Add more names here as needed.
-EXTRA_SERVICES=("jellyfin" "navidrome" "flame" "seerr" "audiobookshelf" "brave" "ntfy" "immich" "vaultwarden" "mullvad" "transmission" "amutorrent" "prowlarr" "dockge" "obico" "gitea")
+EXTRA_SERVICES=("jellyfin" "navidrome" "flame" "seerr" "audiobookshelf" "brave" "ntfy" "immich" "vaultwarden" "mullvad" "transmission" "amutorrent" "prowlarr" "dockge" "obico" "forgejo")
 
 # Optional per-service container overrides.
 # Default if omitted: tailscale-<service>
@@ -61,7 +61,7 @@ declare -A SERVICE_CONTAINER=(
   [prowlarr]="tailscale-prowlarr"
   [dockge]="tailscale-dockge"
   [obico]="tailscale-obico"
-  [gitea]="tailscale-gitea"
+  [forgejo]="tailscale-forgejo"
 )
 
 # Optional per-service cert directory overrides.
@@ -82,7 +82,7 @@ declare -A SERVICE_CERT_DIR=(
   [prowlarr]="/docker/privacy/ts/prowlarr/state/certs"
   [dockge]="/docker/dockge/ts/state/certs"
   [obico]="/docker/obico/ts/state/certs"
-  [gitea]="/docker/gitea/ts/state/certs"
+  [forgejo]="/docker/forgejo/ts/state/certs"
 )
 
 ###############################################################################
@@ -217,10 +217,10 @@ renew_service_cert() {
     return 0
   fi
 
-  if [[ "${service}" == "gitea" ]] &&
+  if [[ "${service}" == "forgejo" ]] &&
      ! docker inspect "${container}" --format '{{range .Mounts}}{{printf "%s|%s\n" .Source .Destination}}{{end}}' |
-       grep -Fx '/docker/gitea/ts/state|/var/lib/tailscale' >/dev/null; then
-    die "Gitea: unexpected Tailscale state mount"
+       grep -Fx '/docker/forgejo/ts/state|/var/lib/tailscale' >/dev/null; then
+    die "Forgejo: unexpected Tailscale state mount"
   fi
 
   fqdn="$(docker exec "${container}" tailscale status --self --json | json_dnsname_from_stdin || true)"

@@ -83,14 +83,14 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("fetch_release(Path(temp), revision=sys.argv[2])", script)
 
     def test_private_settings_permissions_and_origin(self):
-        settings = {"origin": "https://gitea.example.invalid", "username": "test-user",
+        settings = {"origin": "https://forgejo.example.invalid", "username": "test-user",
                     "token": "synthetic-test-token"}
-        for origin in ("http://gitea.example.invalid", "https://github.com",
+        for origin in ("http://forgejo.example.invalid", "https://github.com",
                        "https://api.github.com", "https://raw.githubusercontent.com",
-                       "https://gitea.example.invalid/path", "https://user@gitea.example.invalid",
-                       "https://gitea.example.invalid:65536"):
+                       "https://forgejo.example.invalid/path", "https://user@forgejo.example.invalid",
+                       "https://forgejo.example.invalid:65536"):
             with self.subTest(origin=origin), self.assertRaises(installer.PrivateSourceError):
-                installer.GiteaSource({**settings, "origin": origin})
+                installer.ForgejoSource({**settings, "origin": origin})
         with tempfile.TemporaryDirectory() as td, patch.object(installer, "checked_parent"):
             path = Path(td) / "source.json"
             installer.save_private_source(path, settings)
@@ -110,7 +110,7 @@ class InstallerTests(unittest.TestCase):
                 installer.read_private_source(alias)
 
     def test_private_stable_release_identity_and_refusal(self):
-        private = installer.GiteaSource({"origin": "https://gitea.example.invalid",
+        private = installer.ForgejoSource({"origin": "https://forgejo.example.invalid",
                                         "username": "test-user", "token": "synthetic-test-token"})
         identity = {"full_name": installer.REPOSITORY, "private": True}
         release = {"tag_name": "v0.1.1", "draft": False, "prerelease": False,
@@ -129,7 +129,7 @@ class InstallerTests(unittest.TestCase):
             private.latest()
 
     def test_private_archive_pins_and_peels_exact_tag(self):
-        private = installer.GiteaSource({"origin": "https://gitea.example.invalid",
+        private = installer.ForgejoSource({"origin": "https://forgejo.example.invalid",
                                         "username": "test-user", "token": "synthetic-test-token"})
         for annotated in (False, True):
             tag, commit = "v0.1.1", "b" * 40
@@ -162,7 +162,7 @@ class InstallerTests(unittest.TestCase):
                 self.assertTrue(all(args[0] in ("ls-remote", "fetch") for args, auth in calls if auth))
 
     def test_private_git_auth_is_not_in_argv_or_persistent_config(self):
-        private = installer.GiteaSource({"origin": "https://gitea.example.invalid",
+        private = installer.ForgejoSource({"origin": "https://forgejo.example.invalid",
                                         "username": "test-user", "token": "synthetic-test-token"})
         with tempfile.TemporaryDirectory() as td, \
                 patch.object(installer.subprocess, "run") as run:
@@ -188,7 +188,7 @@ class InstallerTests(unittest.TestCase):
                 for relative in installer.file_list():
                     raw = installer.source_file(installer.ROOT, relative).read_bytes()
                     if not capable and str(relative) == "awtserver":
-                        raw = raw.replace(b"# AWTSERVER_EXPLICIT_GITEA_V1", b"# old launcher")
+                        raw = raw.replace(b"# AWTSERVER_EXPLICIT_FORGEJO_V1", b"# old launcher")
                     info = tarfile.TarInfo(str(Path("awtserver-archive") / installer.repository_file(relative)))
                     info.size = len(raw)
                     archive.addfile(info, io.BytesIO(raw))
@@ -198,17 +198,17 @@ class InstallerTests(unittest.TestCase):
                     patch.object(installer, "_download", side_effect=AssertionError("GitHub fallback")):
                 read.return_value.archive_latest.return_value = ("v0.1.1", "b" * 40, buf.getvalue())
                 if capable:
-                    source, revision = installer.fetch_release(Path(td), gitea=True)
+                    source, revision = installer.fetch_release(Path(td), forgejo=True)
                     self.assertEqual(revision, "b" * 40)
                     installer.check_source(source)
                 else:
                     with self.assertRaisesRegex(installer.PrivateSourceError, "predates"):
-                        installer.fetch_release(Path(td), gitea=True)
+                        installer.fetch_release(Path(td), forgejo=True)
         with tempfile.TemporaryDirectory() as td, patch.object(installer, "command_install_guard"), \
                 patch.object(installer, "read_private_source", side_effect=FileNotFoundError), \
                 patch.object(installer, "_download", side_effect=AssertionError("GitHub fallback")):
             with self.assertRaises(installer.PrivateSourceError):
-                installer.fetch_release(Path(td), gitea=True)
+                installer.fetch_release(Path(td), forgejo=True)
 
     def test_public_default_ignores_private_settings(self):
         with tempfile.TemporaryDirectory() as td, \

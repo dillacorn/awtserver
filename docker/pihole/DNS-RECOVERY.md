@@ -59,6 +59,16 @@ attachment still requires a scheduled Compose recreation.
 
 **Pinning does not repair already-running containers.** Restoring a removed Docker-published port requires planned container recreation, with an interruption possible. Preserve remote management and wait for a maintenance window before doing so.
 
+## Recover a stale shared DNS network namespace
+
+When `dnsproxy` uses `network_mode: service:pihole`, it joins Pi-hole's network namespace and serves the loopback upstream (normally `127.0.0.1:5053`). Recreating Pi-hole alone can leave a still-running proxy attached to the old namespace. Healthy container state and intact port bindings do not prove DNS forwarding works.
+
+This failure was observed and repaired on OMV on 2026-12-08. Recreating only the proxy after confirming the namespace mismatch restored LAN and Tailscale DNS over UDP and TCP; Pi-hole was not recreated again.
+
+Before recovery, inspect the live Compose project, ordered file labels, service names, network mode and running PIDs. Compare the network namespace inodes of the two running processes on the Docker host (`readlink /proc/<PID>/ns/net` for each PID obtained with `docker inspect --format '{{.State.Pid}}' <container>`). If they differ, and the verified Compose model shares Pi-hole's namespace, recreate **only** the proxy service using the complete validated file set (`docker compose up -d --no-deps --force-recreate dnsproxy` in the verified project directory, with the correct pinned overlays or the full explicit file list). Use the actual Compose service name, not an assumed container name. Do not use `down`, prune networks, or recreate Pi-hole again to fix this mismatch.
+
+Afterwards verify that both running PIDs have the same network namespace, the proxy's network mode refers to the current Pi-hole container, Pi-hole's container ID is unchanged during the proxy-only repair, and both LAN and Tailscale DNS answer over UDP and TCP. Test an uncached upstream lookup as well as a local record; host-side probes do not replace remote-client reachability checks. Check every namespace-sharing dependent after any future Pi-hole recreation, including automatic updates.
+
 ## Restore remote DNS temporarily without stopping Pi-hole
 
 When Pi-hole still answers at its host LAN IPv4 but not its host Tailscale IPv4, the optional temporary bridge can make Tailscale-only DNS requests reach the current LAN binding. No Compose change is involved.

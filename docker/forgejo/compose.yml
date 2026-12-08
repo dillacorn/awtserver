@@ -1,0 +1,91 @@
+name: forgejo
+
+services:
+  tailscale:
+    image: docker.io/tailscale/tailscale:latest
+    container_name: tailscale-forgejo
+    hostname: forgejo
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/New_York}
+      TS_HOSTNAME: forgejo
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_USERSPACE: "false"
+      TS_AUTH_ONCE: "true"
+      TS_ACCEPT_DNS: "false"
+    volumes:
+      - ./ts/state:/var/lib/tailscale
+      - ./config:/config:ro
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  postgres:
+    image: docker.io/library/postgres:17-alpine
+    container_name: forgejo-postgres
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ:-America/New_York}
+      POSTGRES_DB: forgejo
+      POSTGRES_USER: forgejo
+      POSTGRES_PASSWORD: ${FORGEJO_DB_PASSWORD:?Database password missing}
+    volumes:
+      - ./postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U forgejo -d forgejo"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+
+  forgejo:
+    image: codeberg.org/forgejo/forgejo:17.0.2
+    container_name: forgejo
+    restart: unless-stopped
+    network_mode: service:tailscale
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    depends_on:
+      tailscale:
+        condition: service_started
+        restart: true
+      postgres:
+        condition: service_healthy
+    environment:
+      USER_UID: "${FORGEJO_UID:-1000}"
+      USER_GID: "${FORGEJO_GID:-1000}"
+      TZ: ${TZ:-America/New_York}
+
+      FORGEJO__database__DB_TYPE: postgres
+      FORGEJO__database__HOST: postgres:5432
+      FORGEJO__database__NAME: forgejo
+      FORGEJO__database__USER: forgejo
+      FORGEJO__database__PASSWD: ${FORGEJO_DB_PASSWORD:?Database password missing}
+
+      FORGEJO__server__DOMAIN: ${FORGEJO_DOMAIN:?Set the Forgejo MagicDNS hostname}
+      FORGEJO__server__ROOT_URL: https://${FORGEJO_DOMAIN:?Set the Forgejo MagicDNS hostname}/
+      FORGEJO__server__HTTP_PORT: "3000"
+      FORGEJO__server__DISABLE_SSH: "true"
+
+      FORGEJO__security__INSTALL_LOCK: "true"
+      FORGEJO__security__SECRET_KEY: ${FORGEJO_SECRET_KEY:?Secret key missing}
+      FORGEJO__security__INTERNAL_TOKEN: ${FORGEJO_INTERNAL_TOKEN:?Internal token missing}
+
+      FORGEJO__service__DISABLE_REGISTRATION: "true"
+      FORGEJO__service__REQUIRE_SIGNIN_VIEW: "true"
+
+      FORGEJO__repository__DEFAULT_PRIVATE: private
+      FORGEJO__repository__FORCE_PRIVATE: "true"
+
+      FORGEJO__session__COOKIE_SECURE: "true"
+      FORGEJO__actions__ENABLED: "${FORGEJO_ACTIONS_ENABLED:-false}"
+    volumes:
+      - ./data:/data
+      - ./config/openssh.down:/etc/s6/openssh/down:ro
+      - /etc/localtime:/etc/localtime:ro

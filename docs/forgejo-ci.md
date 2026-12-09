@@ -1,6 +1,6 @@
 # Private Forgejo CI
 
-Optional maintainer infrastructure, not an Awtserver runtime dependency. GitHub workflow definitions were retired from the active source tree; historical definitions remain available in earlier commits. GitHub is the public distribution platform, not a second CI platform.
+Optional maintainer infrastructure, not an Awtserver runtime dependency. GitHub workflow definitions were retired from the active source tree; historical definitions remain available in earlier commits. GitHub is the public distribution platform, not a second CI platform. Passing private CI does not publish commits or releases; public publication requires explicit approval.
 
 | Legacy workflow | Native coverage |
 | --- | --- |
@@ -13,7 +13,7 @@ Optional maintainer infrastructure, not an Awtserver runtime dependency. GitHub 
 | watchtower-fork-tests | Tests, syntax, Compose v2 config and systemd calendar; live Docker and Gluetun tests deferred |
 | antispam-pr-labeler | Unnecessary for trusted private contributors; no third-party labeling action |
 
-Overlapping checks are consolidated to reduce repeated package installation. Trusted branch pushes affecting relevant paths and manual dispatch trigger CI. External PR events are deliberately excluded; review the actual source branch SHA before approving a merge. CI does not establish live OMV deployment or acceptance.
+Trusted branch pushes run full CI except for changes limited to `README.md`, `docs/forgejo-ci.md` and `docs/host-sandbox-validation.md`. Review those files with diff and link checks. Manual dispatch, mixed changes and runtime-loaded guides retain full CI. External PR events are excluded. Review the exact source SHA before merging. CI does not establish live OMV deployment or acceptance.
 
 The two live Watchtower scripts, `tests/watchtower_fork_live.py` and `tests/watchtower_fork_gluetun_live.py`, remain intact. They need a separately approved disposable Docker-capable runner. Never expose the production Docker socket, enable privileged CI jobs on the lightweight runner, or expose production data to satisfy these tests.
 

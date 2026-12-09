@@ -72,6 +72,9 @@ Development and validation run locally or on private Forgejo. Do not create GitH
 
 ## Validation and release readiness
 
+- Match validation to risk: prose-only, non-runtime documentation changes get diff/link checks; code and configuration changes get relevant tests. Mixed, uncertain or shared-infrastructure changes require full CI, and releases require full readiness. Keep runtime-loaded guides (including `docs/quick/`) and service definitions in validation scope. Never skip required checks.
+- Keep human-facing documentation, menus, help, notifications, commit messages and release notes concise. Preserve essential safeguards and detailed operational context in reference files.
+
 - Inspect the actual modified files and validate shell/Python/Compose syntax with appropriate available tools. Do not claim a real host integration test on the basis of static repository checks.
 - Routine private development changes do not require a release. Public stable command distribution uses explicit GitHub Releases. Before publication verify existing tags/versions, precisely identify what is included, validate the exact source and link installation/update documentation; only publish within the explicit approved scope.
 - Keep changes to remote installation/deployment, container restarts, database writes, network/DNS reconfiguration, and host updates separate from ordinary repository edits unless expressly authorized.

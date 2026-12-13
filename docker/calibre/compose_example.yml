@@ -5,6 +5,11 @@ services:
   calibre:
     image: lscr.io/linuxserver/calibre:latest
     container_name: calibre
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     security_opt:
       - seccomp:unconfined #optional
     environment:

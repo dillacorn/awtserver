@@ -1,5 +1,7 @@
 # Quick Start - This application needs to built manually
 
+Log rotation is enabled for Watchparty. See [log retention and safe recreation](../LOGGING.md).
+
 ## git clone repo command:
 git clone https://github.com/howardchung/watchparty.git
 

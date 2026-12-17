@@ -14,6 +14,18 @@ Applies to this repository, including `docker/` and OMV service documentation.
 - During update/uninstall, reject modified/foreign files and symlinks in the managed program directory; do not remove arbitrary data or change service configurations. Preserve full details in `docs/awtserver-cli.md`.
 - Do not commit credentials, environment secrets, Tailscale auth data, private keys, passwords, database copies, or sensitive device-specific output.
 
+## Docker container lifecycle safety
+
+DNS, DHCP, routing, Tailscale, storage, and other shared infrastructure are critical services. Unrelated development work must not disrupt them.
+
+- Before restarting, recreating, updating, or modifying any Docker container, inspect its Compose configuration, network-namespace dependencies (including containers sharing a namespace via `network_mode: service:<name>`), dependent services, and current runtime state.
+- Never independently recreate a container whose network namespace is shared by another container without accounting for every dependent container. Recreate the full dependent set together, or verify and repair each dependent afterward.
+- Never treat a container's running or healthy status as sufficient evidence of application functionality.
+- After any authorized infrastructure change, validate actual service functionality and dependent services, including resolution paths that depend on upstream components, before reporting success. Compose "Started" output and single-component probes are not runtime evidence.
+- Do not restart or recreate unrelated containers as a troubleshooting shortcut.
+- Preserve existing configuration, security settings, encrypted DNS, and network access.
+- If validation fails, stop unrelated work and prioritize restoring the affected service. Never claim a repair is successful without runtime evidence.
+
 ## Private server data boundary
 
 - Server maintenance authorizes only necessary operational evidence, never private content inspection. Follow [Awtserver privacy policy](docs/agent/PRIVACY.md) across repository work, host diagnostics, helper scripts, logs, models, notifications and exports. Do not read, collect, summarize, retain or transmit personal files, media contents, account data, private records or credentials. Necessary operational locations and metadata are allowed only when minimized and non-sensitive. Filter on the host before any model receives evidence; if safe projection cannot be established, refuse rather than dump raw data. Existing backup and application data processing remains unchanged.

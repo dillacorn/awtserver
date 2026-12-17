@@ -141,6 +141,7 @@ Do not over-interpret a single log or capture.
 - A packet capture on OMV cannot see a phone-to-router DNS packet if that packet terminates at the router.
 - `rdisc6` shows the actual IPv6 RDNSS advertisement. Use its source/link-layer evidence instead of inferring the advertiser from the IPv6 prefix alone.
 - After recreating Pi-hole, wait for FTL readiness and confirm port-53 listeners before treating an immediate connection failure as a networking-design problem.
+- Pi-hole local DNS records (FTLCONF_dns_hosts / Local DNS Records) are answered by FTL locally and do not prove the dnsproxy upstream works. After any Pi-hole recreation, also verify an external domain resolves through the LAN DNS endpoint, because a stale shared-namespace `dnsproxy` breaks all upstream resolution while local records still answer.
 
 Useful checks:
 

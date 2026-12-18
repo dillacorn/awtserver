@@ -82,6 +82,8 @@ Operate autonomously within the user's approved scope; do not add needless appro
 
 Development and validation run locally or on private Forgejo. Do not create GitHub Actions workflows, automated issue bots, or GitHub-hosted release bridges. Historical workflow definitions remain available in Git history; retain validation requirements and private runner safety constraints. GitHub publication is a separate explicitly approved operation.
 
+The cross-repository publication standard (approval model, evidence reuse, snapshot and release tracks, guarded `release-guard.sh` publication, failure handling) is `PUBLISHING.md` in the private `dillacorn/github-publisher` repository. This repository's stricter shared-infrastructure and deployment constraints remain binding.
+
 ## Validation and release readiness
 
 - Match validation to risk: prose-only, non-runtime documentation changes get diff/link checks; code and configuration changes get relevant tests. Private development may use focused checks; mixed, uncertain or shared-infrastructure changes require broader validation before testing when concrete operational risk warrants it. Stable releases require full CI and full readiness. No private prerelease authorizes execution against a real host or bypasses VM-only/apply guards. Keep runtime-loaded guides (including `docs/quick/`) and service definitions in validation scope. Never skip required checks.
